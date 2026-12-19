@@ -2,14 +2,13 @@ import { BatteryCharging01Icon, Message01Icon, Notification03Icon } from "@hugei
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { AppState, StyleSheet, Text } from "react-native";
-import Animated from "react-native-reanimated";
 
 import { CAPTURE_UNAVAILABLE_MESSAGE, Capture, type CaptureModule, type KeepAliveStatus } from "../src/capture";
 import { getSmsDenials, setSmsDenials } from "../src/pairing";
-import { readPermissions } from "../src/permissions";
+import { PERMISSION_POLL_MS, readPermissions } from "../src/permissions";
 import { espacio, tipo } from "../src/tema";
 import { texts } from "../src/texts";
-import { Banner, Button, PermissionCard, Screen, Sheet, enter } from "../src/ui";
+import { Banner, Button, PermissionCard, Rise, Screen, Sheet } from "../src/ui";
 
 const t = texts.permissions;
 
@@ -61,6 +60,16 @@ export default function PermissionsScreen() {
     }, [refresh]),
   );
 
+  const missing = !notifications || !sms;
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!missing) return;
+      const timer = setInterval(refresh, PERMISSION_POLL_MS);
+      return () => clearInterval(timer);
+    }, [missing, refresh]),
+  );
+
   useEffect(() => {
     if (sms && smsDenials > 0) {
       setSmsDenialsState(0);
@@ -104,16 +113,16 @@ export default function PermissionsScreen() {
         gap={espacio.m}
         footer={<Button label={t.continue} onPress={() => router.replace("/inicio")} testID="perm-continue" />}
       >
-        <Animated.View entering={enter(0)} style={styles.intro}>
+        <Rise index={0} style={styles.intro}>
           <Text style={tipo.titulo} maxFontSizeMultiplier={1.3} accessibilityRole="header">
             {t.title}
           </Text>
           <Text style={tipo.cuerpo}>{t.body}</Text>
-        </Animated.View>
+        </Rise>
 
         {captureMissing ? <Banner text={CAPTURE_UNAVAILABLE_MESSAGE} tone="red" testID="capture-unavailable" /> : null}
 
-        <Animated.View entering={enter(1)}>
+        <Rise index={1}>
           <PermissionCard
             icon={Notification03Icon}
             title={t.notificationsTitle}
@@ -135,9 +144,9 @@ export default function PermissionsScreen() {
               <Banner text={t.notificationsRestricted} testID="perm-notifications-restricted" />
             ) : null}
           </PermissionCard>
-        </Animated.View>
+        </Rise>
 
-        <Animated.View entering={enter(2)}>
+        <Rise index={2}>
           <PermissionCard
             icon={Message01Icon}
             title={t.smsTitle}
@@ -170,10 +179,10 @@ export default function PermissionsScreen() {
               />
             )}
           </PermissionCard>
-        </Animated.View>
+        </Rise>
 
         {showKeepAlive && keepAlive !== null ? (
-          <Animated.View entering={enter(3)}>
+          <Rise index={3}>
             <PermissionCard
               icon={BatteryCharging01Icon}
               title={t.keepAliveTitle}
@@ -214,7 +223,7 @@ export default function PermissionsScreen() {
                 compact
               />
             </PermissionCard>
-          </Animated.View>
+          </Rise>
         ) : null}
       </Screen>
 

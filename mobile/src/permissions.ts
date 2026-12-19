@@ -10,6 +10,11 @@ const safeRead = <T,>(read: () => T, fallback: T): T => {
   }
 };
 
+export const PERMISSION_POLL_MS = 1000;
+
+export const samePermissions = (a: PermissionState, b: PermissionState): boolean =>
+  a.notifications === b.notifications && a.sms === b.sms;
+
 export const readPermissions = (): PermissionState => {
   if (Capture === null) return { notifications: false, sms: false };
   const capture = Capture;

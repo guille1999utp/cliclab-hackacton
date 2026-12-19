@@ -50,7 +50,6 @@ export function ServerSheet({ visible, onClose }: { visible: boolean; onClose: (
         error={error}
         errorTestID="server-error"
         testID="server-input"
-        accessibilityLabel="server-input"
         value={value}
         onChangeText={(next) => {
           setValue(next);

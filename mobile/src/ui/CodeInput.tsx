@@ -15,9 +15,10 @@ type CodeInputProps = {
   shakeKey: number;
   editable: boolean;
   inputRef: RefObject<ComponentRef<typeof TextInput> | null>;
+  label: string;
 };
 
-export function CodeInput({ value, length, onChangeText, hasError, shakeKey, editable, inputRef }: CodeInputProps) {
+export function CodeInput({ value, length, onChangeText, hasError, shakeKey, editable, inputRef, label }: CodeInputProps) {
   const [focused, setFocused] = useState(false);
   const offset = useSharedValue(0);
 
@@ -60,7 +61,7 @@ export function CodeInput({ value, length, onChangeText, hasError, shakeKey, edi
       <TextInput
         ref={inputRef}
         testID="pair-code"
-        accessibilityLabel="pair-code"
+        accessibilityLabel={label}
         value={value}
         onChangeText={onChangeText}
         onFocus={() => setFocused(true)}

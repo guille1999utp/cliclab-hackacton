@@ -52,8 +52,7 @@ export function Button({
   return (
     <AnimatedPressable
       testID={testID}
-      accessibilityLabel={testID}
-      accessibilityHint={label}
+      accessibilityLabel={label}
       accessibilityRole="button"
       accessibilityState={{ disabled: inactive, busy: loading }}
       disabled={inactive}

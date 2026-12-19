@@ -13,7 +13,7 @@ export function Banner({ text, tone = "amber", icon = AlertCircleIcon, testID }:
     <View
       style={[styles.banner, { backgroundColor: look.bg }]}
       testID={testID}
-      accessibilityLabel={testID ?? text}
+      accessibilityLabel={text}
       accessibilityRole="alert"
     >
       <Icon icon={icon} tint={look.fg} />

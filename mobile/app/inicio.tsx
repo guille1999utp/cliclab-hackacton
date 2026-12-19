@@ -4,7 +4,6 @@ import * as Device from "expo-device";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, Linking, Pressable, StyleSheet, Text, View } from "react-native";
-import Animated from "react-native-reanimated";
 
 import { ApiError, getMe, unpair, type LastNotice } from "../src/api";
 import { BANKS } from "../src/banks";
@@ -23,7 +22,7 @@ import {
   withDevPackages,
   type Pairing,
 } from "../src/pairing";
-import { readActivity, readPermissions, type PermissionState } from "../src/permissions";
+import { PERMISSION_POLL_MS, readActivity, readPermissions, samePermissions, type PermissionState } from "../src/permissions";
 import { ServerSheet } from "../src/server-sheet";
 import { color, espacio, tipo } from "../src/tema";
 import { noticeStatusLabel, texts } from "../src/texts";
@@ -35,11 +34,11 @@ import {
   Divider,
   LastNoticeCard,
   Logo,
+  Rise,
   Screen,
   Sheet,
   Skeleton,
   StatusRow,
-  enter,
   useToast,
   type StatusTone,
 } from "../src/ui";
@@ -125,10 +124,15 @@ export default function HomeScreen() {
     goToPair(true);
   }, [goToPair]);
 
-  const refreshLocal = useCallback(() => {
-    setPermissions(readPermissions());
-    setActivity(sortActivity(readActivity()));
+  const refreshPermissions = useCallback(() => {
+    const next = readPermissions();
+    setPermissions((current) => (samePermissions(current, next) ? current : next));
   }, []);
+
+  const refreshLocal = useCallback(() => {
+    refreshPermissions();
+    setActivity(sortActivity(readActivity()));
+  }, [refreshPermissions]);
 
   const refresh = useCallback(async () => {
     if (unpairingSelf.current) return;
@@ -196,6 +200,16 @@ export default function HomeScreen() {
     }, [refresh]),
   );
 
+  const permissionsMissing = !permissions.notifications || !permissions.sms;
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!permissionsMissing) return;
+      const timer = setInterval(refreshPermissions, PERMISSION_POLL_MS);
+      return () => clearInterval(timer);
+    }, [permissionsMissing, refreshPermissions]),
+  );
+
   const runTest = async (kind: TestKind) => {
     if (Capture === null) {
       toast.show(CAPTURE_UNAVAILABLE_MESSAGE, "error");
@@ -258,7 +272,7 @@ export default function HomeScreen() {
   return (
     <>
       <Screen gap={espacio.m}>
-        <Animated.View entering={enter(0)} style={styles.header}>
+        <Rise index={0} style={styles.header}>
           <View style={styles.headerText}>
             {pairing === null ? (
               <Skeleton height={34} width="70%" />
@@ -268,7 +282,6 @@ export default function HomeScreen() {
                 maxFontSizeMultiplier={1.3}
                 accessibilityRole="header"
                 testID="home-business"
-                accessibilityLabel="home-business"
               >
                 {businessName}
               </Text>
@@ -276,12 +289,12 @@ export default function HomeScreen() {
             <Text style={tipo.detalle}>{t.device(model)}</Text>
           </View>
           <Logo size={44} />
-        </Animated.View>
+        </Rise>
 
         {Capture === null ? <Banner text={CAPTURE_UNAVAILABLE_MESSAGE} tone="red" testID="capture-unavailable" /> : null}
         {offline ? <Banner text={texts.errors.network} tone="gray" icon={WifiDisconnected01Icon} testID="home-offline" /> : null}
 
-        <Animated.View entering={enter(1)}>
+        <Rise index={1}>
           <LastNoticeCard
             testID="home-last-notice"
             title={t.lastNoticeTitle}
@@ -293,11 +306,11 @@ export default function HomeScreen() {
             loading={!loaded}
             arrivalKey={arrivalKey}
           />
-        </Animated.View>
+        </Rise>
 
         {bothOff ? <Banner text={t.bothOff} testID="home-both-off" /> : null}
 
-        <Animated.View entering={enter(2)}>
+        <Rise index={2}>
           <Card style={styles.statusCard}>
             <StatusRow
               icon={Notification03Icon}
@@ -321,9 +334,9 @@ export default function HomeScreen() {
               testID="home-status-sms"
             />
           </Card>
-        </Animated.View>
+        </Rise>
 
-        <Animated.View entering={enter(3)} style={styles.actions}>
+        <Rise index={3} style={styles.actions}>
           <Button label={t.openPanel} onPress={openPanel} testID="home-open-panel" style={styles.action} />
           <Button
             label={t.testConnection}
@@ -333,9 +346,9 @@ export default function HomeScreen() {
             loading={testing}
             style={styles.action}
           />
-        </Animated.View>
+        </Rise>
 
-        <Animated.View entering={enter(4)} style={styles.activity} testID="home-activity">
+        <Rise index={4} style={styles.activity} testID="home-activity">
           <Text style={tipo.seccion} maxFontSizeMultiplier={1.3} accessibilityRole="header">
             {t.activityTitle}
           </Text>
@@ -361,7 +374,7 @@ export default function HomeScreen() {
               </View>
             );
           })}
-        </Animated.View>
+        </Rise>
 
         <Button
           label={t.unpair}
@@ -375,7 +388,7 @@ export default function HomeScreen() {
 
         <Pressable
           testID="home-version"
-          accessibilityLabel="home-version"
+          accessibilityLabel={t.version(APP_VERSION)}
           delayLongPress={LONG_PRESS_MS}
           onLongPress={openDevMenu}
           style={styles.version}
@@ -414,7 +427,7 @@ export default function HomeScreen() {
           variant="secondary"
         />
         {serverUrl !== null ? (
-          <Text style={tipo.cifra} selectable testID="dev-server-url" accessibilityLabel="dev-server-url">
+          <Text style={tipo.cifra} selectable testID="dev-server-url">
             {serverUrl}
           </Text>
         ) : null}

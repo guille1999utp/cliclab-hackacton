@@ -15,6 +15,7 @@ export function Field({ label, error, errorTestID, ...input }: FieldProps) {
     <View style={styles.field}>
       <Text style={[tipo.detalle, styles.label]}>{label}</Text>
       <TextInput
+        accessibilityLabel={label}
         {...input}
         onFocus={(event) => {
           setFocused(true);
@@ -28,7 +29,7 @@ export function Field({ label, error, errorTestID, ...input }: FieldProps) {
         style={[styles.input, focused ? styles.focused : null, error !== null ? styles.error : null]}
       />
       {error !== null ? (
-        <Text style={[tipo.detalle, styles.errorText]} testID={errorTestID} accessibilityLabel={errorTestID}>
+        <Text style={[tipo.detalle, styles.errorText]} testID={errorTestID}>
           {error}
         </Text>
       ) : null}

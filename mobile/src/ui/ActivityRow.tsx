@@ -44,7 +44,7 @@ export function ActivityRow({ title, time, amount, result, tone, testID, resultT
       </View>
       <View style={[styles.side, styles.end]}>
         {amount !== null ? <Text style={tipo.cifra}>{amount}</Text> : null}
-        <View style={styles.result} testID={resultTestID} accessibilityLabel={resultTestID}>
+        <View style={styles.result} testID={resultTestID} accessibilityLabel={result}>
           <Icon icon={look.icon} tint={look.fg} small />
           <Text style={[tipo.detalle, { color: look.fg }]}>{result}</Text>
         </View>

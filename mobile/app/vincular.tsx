@@ -2,7 +2,6 @@ import * as Device from "expo-device";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from "react-native";
-import Animated from "react-native-reanimated";
 
 import { ApiError, pair } from "../src/api";
 import { CAPTURE_UNAVAILABLE_MESSAGE, isCaptureAvailable } from "../src/capture";
@@ -11,7 +10,7 @@ import { UNPAIRED_NOTICE_PARAM, savePairing } from "../src/pairing";
 import { ServerSheet } from "../src/server-sheet";
 import { color, espacio, radio, tipo } from "../src/tema";
 import { texts } from "../src/texts";
-import { Banner, Button, CodeInput, Logo, Screen, Spacer, enter, portadaFor, useToast } from "../src/ui";
+import { Banner, Button, CodeInput, Logo, Rise, Screen, Spacer, portadaFor, useToast } from "../src/ui";
 
 const CODE_LENGTH = 6;
 const LONG_PRESS_MS = 2000;
@@ -107,10 +106,10 @@ export default function PairScreen() {
           </View>
         }
       >
-        <Animated.View entering={enter(0)} style={styles.brandRow}>
+        <Rise index={0} style={styles.brandRow}>
           <Pressable
             testID="pair-logo"
-            accessibilityLabel="pair-logo"
+            accessibilityLabel={APP_NAME}
             delayLongPress={LONG_PRESS_MS}
             onLongPress={() => setServerOpen(true)}
             style={styles.brand}
@@ -120,20 +119,21 @@ export default function PairScreen() {
               {APP_NAME}
             </Text>
           </Pressable>
-        </Animated.View>
+        </Rise>
 
-        <Animated.View entering={enter(1)} style={styles.intro}>
+        <Rise index={1} style={styles.intro}>
           <Text style={portadaFor(width)} maxFontSizeMultiplier={1.3} accessibilityRole="header">
             {texts.pair.title}
           </Text>
           <Text style={tipo.cuerpo}>{texts.pair.body}</Text>
-        </Animated.View>
+        </Rise>
 
         {showUnpairedNotice ? <Banner text={texts.pair.unpairedNotice} testID="pair-notice" /> : null}
         {!isCaptureAvailable ? <Banner text={CAPTURE_UNAVAILABLE_MESSAGE} tone="red" testID="capture-unavailable" /> : null}
 
-        <Animated.View entering={enter(2)} style={styles.codeBlock}>
+        <Rise index={2} style={styles.codeBlock}>
           <CodeInput
+            label={texts.pair.codeLabel}
             value={code}
             length={CODE_LENGTH}
             onChangeText={onChangeCode}
@@ -147,14 +147,13 @@ export default function PairScreen() {
               <Text
                 style={[tipo.detalle, styles.error]}
                 testID="pair-error"
-                accessibilityLabel="pair-error"
                 accessibilityLiveRegion="polite"
               >
                 {error}
               </Text>
             </View>
           ) : null}
-        </Animated.View>
+        </Rise>
 
         <Spacer />
       </Screen>

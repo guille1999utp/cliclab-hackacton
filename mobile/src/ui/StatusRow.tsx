@@ -20,19 +20,25 @@ const STACK_BELOW_DP = 330;
 export function StatusRow({ icon, label, active, activeLabel, offLabel, activateLabel, onActivate, testID }: StatusRowProps) {
   const { width, fontScale } = useWindowDimensions();
   const stacked = width / fontScale < STACK_BELOW_DP;
-  const badge = <Badge label={active ? activeLabel : offLabel} tone={active ? "green" : "gray"} />;
+  const stateLabel = active ? activeLabel : offLabel;
+  const badge = (
+    <View style={styles.badge} importantForAccessibility="no-hide-descendants">
+      <Badge label={stateLabel} tone={active ? "green" : "gray"} testID={`${testID}-${active ? "on" : "off"}`} />
+    </View>
+  );
   return (
-    <View style={styles.row} testID={testID} accessibilityLabel={`${testID}-${active ? "on" : "off"}`}>
+    <View style={styles.row} testID={testID}>
       <Icon icon={icon} />
       <View style={styles.main}>
-        <Text style={tipo.cuerpoMedio}>{label}</Text>
+        <Text style={tipo.cuerpoMedio} accessibilityLabel={`${label}, ${stateLabel.toLocaleLowerCase("es-CO")}`}>
+          {label}
+        </Text>
         {stacked ? <View style={styles.stackedBadge}>{badge}</View> : null}
         {active ? null : (
           <Pressable
             onPress={onActivate}
             testID={`${testID}-activate`}
-            accessibilityLabel={`${testID}-activate`}
-            accessibilityHint={activateLabel}
+            accessibilityLabel={`${activateLabel} ${label.toLocaleLowerCase("es-CO")}`}
             accessibilityRole="link"
             style={styles.activate}
           >
@@ -48,6 +54,7 @@ export function StatusRow({ icon, label, active, activeLabel, offLabel, activate
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: espacio.m, minHeight: 48 },
   main: { flex: 1 },
+  badge: { alignSelf: "flex-start" },
   stackedBadge: { marginTop: espacio.xs },
   activate: { minHeight: 48, justifyContent: "center", alignSelf: "flex-start" },
   activateText: { color: color.indigo, textDecorationLine: "underline" },

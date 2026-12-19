@@ -18,7 +18,7 @@ export function Badge({ label, tone, testID, icon, onAccent = false }: BadgeProp
     <View
       style={[styles.badge, { backgroundColor: onAccent ? color.card : look.bg }]}
       testID={testID}
-      accessibilityLabel={testID ?? label}
+      accessibilityLabel={label}
     >
       <Icon icon={icon ?? look.icon} tint={look.fg} small />
       <Text style={[tipo.insignia, { color: look.fg }]} numberOfLines={1}>
