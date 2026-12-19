@@ -116,7 +116,7 @@ class CaptureModule : Module() {
         "push-nequi" -> Notice.create(
           "push",
           "Nequi",
-          "dato-privado",
+          null,
           "Nequi: Recibiste \$2.000. JUAN PEREZ te envió \$2.000",
           System.currentTimeMillis()
         )

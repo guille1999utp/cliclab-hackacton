@@ -1,20 +1,10 @@
-import raw from "./bancos.json" with { type: "json" };
+import type { Bank } from "@prisma/client";
+import { loadBanks } from "./source.js";
 
-export interface Bank {
-  key: string;
-  nombre: string;
-  activo: boolean;
-  color: string;
-  prioridad: number;
-  emailSenders: string[];
-  smsSenders: string[];
-  smsKeywords: string[];
-  appsAndroid: string[];
-  pideUltimos4: boolean;
-}
+export type { Bank };
 
 /** Todo el catálogo, también los apagados: sirve para no confundir un aviso de otro banco. */
-export const knownBanks: Bank[] = raw.bancos;
+export const knownBanks: Bank[] = await loadBanks();
 /** Los encendidos: los que se ofrecen y se leen. */
 export const banks = knownBanks.filter((b) => b.activo);
 

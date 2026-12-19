@@ -13,7 +13,8 @@ const EXTRA_PACKAGES = (process.env.MOCK_EXTRA_PACKAGES ?? "")
   .map((value) => value.trim())
   .filter((value) => value.length > 0);
 
-const catalog = JSON.parse(readFileSync(new URL("../src/bancos.json", import.meta.url), "utf8"));
+/** El catálogo completo es privado y no está en el repositorio: pídeselo a Kevin y déjalo en privado/. */
+const catalog = JSON.parse(readFileSync(process.env.BANCOS_JSON ?? new URL("../../privado/bancos.json", import.meta.url), "utf8"));
 
 const unique = (values) => {
   const seen = new Set();
@@ -34,7 +35,7 @@ const capture = {
   bankNames: unique(catalog.bancos.map((bank) => bank.nombre)),
 };
 
-/** Same keys and order as the active banks in api/src/banks/bancos.json. */
+/** Same keys and order as the active banks in the Bank table. */
 const ACTIVE_KEYS = ["BANCOLOMBIA", "NEQUI", "DAVIPLATA", "DAVIVIENDA", "WOMPI", "NU", "LULO_BANK", "RAPPI", "BANCO_OCCIDENTE", "BANCO_CAJA_SOCIAL", "BANCO_FALABELLA"];
 const ACTIVE_BANKS = ACTIVE_KEYS.map((key) => catalog.bancos.find((bank) => bank.key === key)).filter(Boolean);
 

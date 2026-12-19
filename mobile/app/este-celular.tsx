@@ -62,9 +62,7 @@ const senderLabel = (entry: Entry): string => {
   if (entry.channel === "test") return t.testChannel;
   if (entry.channel === "push") return entry.sender;
   const preview = normalize(entry.preview);
-  const byKeyword = BANKS.find((bank) => bank.smsKeywords.some((keyword) => preview.includes(normalize(keyword))));
-  const bySender = BANKS.find((bank) => bank.smsSenders.includes(entry.sender));
-  const bank = byKeyword ?? bySender;
+  const bank = BANKS.find((item) => preview.includes(normalize(item.nombre)));
   return bank === undefined ? entry.sender : `${bank.nombre} · ${entry.sender}`;
 };
 

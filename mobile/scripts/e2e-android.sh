@@ -6,6 +6,9 @@
 # pasen el filtro de paquete en un build de release).
 set -uo pipefail
 
+# Un remitente de SMS de la tabla Bank. No va escrito aquí: el catálogo es privado.
+SMS_SENDER=${SMS_SENDER:?Ponlo antes de correr: SMS_SENDER=numero ./scripts/e2e-android.sh}
+
 MOCK_PORT="${MOCK_PORT:-4100}"
 MOCK="http://localhost:${MOCK_PORT}"
 APP_ID="co.sientro.app"
@@ -73,23 +76,23 @@ echo "== SíEntró e2e Android (run $RUN_ID) =="
 
 clear_received
 T1="Bancolombia: Recibiste una transferencia por \$45.000 de JUAN PEREZ en tu cuenta *1234."
-sms dato-privado "$T1"
+sms $SMS_SENDER "$T1"
 wait_for_count 1 15; sleep 3
-check "1 SMS de banco (dato-privado)" "
+check "1 SMS de banco ($SMS_SENDER)" "
 import json,sys
 d=json.load(sys.stdin); items=d['items']
 assert d['count']==1, f'esperaba 1 POST, llegaron {d[\"count\"]}'
 b=items[0]['body']
 assert items[0]['status']==200, items[0]['status']
-assert b['source']=='sms' and b['sender']=='dato-privado', b
+assert b['source']=='sms' and b['sender']=='$SMS_SENDER', b
 assert b['text']=='''$T1''', b['text']
 assert b.get('receivedAt'), 'sin receivedAt'
-print('1 POST sms dato-privado, texto entero, receivedAt', b['receivedAt'])
+print('1 POST sms $SMS_SENDER, texto entero, receivedAt', b['receivedAt'])
 "
 
 clear_received
 T2="Bancolombia le informa: Recibiste una transferencia por \$1.250.000 de MARIA FERNANDA GOMEZ RESTREPO en tu cuenta de ahorros terminada en *1234 el 19/12/2026 a las 15:41. Si no reconoces esta transaccion llama a la linea 018000912345. Ref $RUN_ID"
-sms dato-privado "$T2"
+sms $SMS_SENDER "$T2"
 wait_for_count 1 15; sleep 3
 check "2 SMS largo (${#T2} caracteres)" "
 import json,sys
@@ -178,7 +181,7 @@ adb shell svc data disable >/dev/null
 sleep 4
 T9="Bancolombia: Recibiste \$77.000 de PEDRO en tu cuenta *1234. Ref $RUN_ID"
 SENT_AT=$(python3 -c 'import time; print(time.time())')
-sms dato-privado "$T9"
+sms $SMS_SENDER "$T9"
 sleep 10
 OFFLINE_COUNT=$(count)
 adb shell svc wifi enable >/dev/null

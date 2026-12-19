@@ -11,6 +11,9 @@ coverage/
 .env.*
 !.env.example
 
+# Catálogo de bancos (remitentes, números y apps): vive en la base de datos
+privado/
+
 # App Android
 mobile/android/
 mobile/ios/

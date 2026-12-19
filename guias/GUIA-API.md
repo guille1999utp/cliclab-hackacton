@@ -25,7 +25,7 @@ api/
     auth.ts           Better Auth
     lib/money.ts  lib/time.ts  lib/http-error.ts
     ai/client.ts
-    banks/catalog.ts  carga bancos.json y resuelve el banco de un remitente
+    banks/catalog.ts  lee la tabla Bank al arrancar y resuelve el banco de un remitente
     gmail/client.ts   gmail/sync.ts
     notices/extract.ts  notices/guards.ts  notices/ingest.ts
     matching/index.ts  matching/lock.ts  matching/sweep.ts
@@ -42,7 +42,7 @@ Lo primero que subes, para que los otros dos arranquen sin esperarte:
 3. `.env.example` con todas las claves de `PLAN.md` §9, vacías.
 4. Las firmas de `PLAN.md` §7.1, aunque por dentro lancen `new Error("TODO")`. Así Guillermo programa contra ellas.
 5. `lib/money.ts` y `lib/time.ts` completos con sus pruebas (son cortos y los usan todos).
-6. `bancos.json` copiado a `api/src/banks/bancos.json`.
+6. Catálogo de bancos en la tabla `Bank` (remitentes, números y apps de cada banco). Es privado: no va en el repositorio ni en estas guías. Se carga con `npx tsx scripts/cargar-bancos.ts ../privado/bancos.json` y el API lo lee al arrancar.
 
 Commit: `Esqueleto del API con esquema y contratos`.
 
@@ -103,12 +103,12 @@ Commit: `Esqueleto del API con esquema y contratos`.
 - **Candado** en memoria por job: si la vuelta anterior sigue corriendo, esta se salta.
 - Por negocio:
   1. Token con `getAccessToken`.
-  2. Query: `from:(<dominios y direcciones de emailSenders de bancos.json, separados por OR>) after:<cursor en segundos unix>`.
+  2. Query: `from:(<dominios y direcciones de emailSenders de la tabla Bank, separados por OR>) after:<cursor en segundos unix>`.
      - Cursor = `gmailCursorAt` menos 2 minutos, para no perder nada en el borde.
      - Primera vez: las últimas 24 horas (así el panel ya tiene datos al entrar).
   3. `users.messages.list` con `maxResults: 50`. Para cada id que no esté ya en `BankNotice` (`@@unique([businessId, providerId])`):
      - `users.messages.get` con `format: "full"`.
-     - **Remitente de verdad:** cabecera `From`. Confírmalo en código con `bancos.json` (§6.2): la query de Gmail no basta.
+     - **Remitente de verdad:** cabecera `From`. Confírmalo en código con la tabla `Bank` (§6.2): la query de Gmail no basta.
      - **Cuerpo:** la primera parte `text/plain`; si no hay, el `text/html` convertido a texto (`html-to-text`).
      - **Hora de llegada:** `internalDate` del mensaje, **nunca** la hora del job.
      - Pásalo a `ingestNotice` (§7).
@@ -125,7 +125,7 @@ Commit: `Esqueleto del API con esquema y contratos`.
 - `bankForSender(from)` saca la dirección de `"Nombre <a@b.com>"` y la pasa a minúsculas.
 - Para cada banco y cada entrada de `emailSenders`:
   - Si la entrada tiene `@`, la dirección tiene que ser **igual**.
-  - Si no, es un dominio: coincide si el dominio del remitente es igual o **termina en** `"." + entrada` (`alertas@an.dato-privado` coincide con `dato-privado`).
+  - Si no, es un dominio: coincide si el dominio del remitente es igual o **termina en** `"." + entrada` (`alertas@an.dominio-del-banco.com` coincide con `dominio-del-banco.com`).
 - Devuelve `bankKey` o `null`. Con `null`, el correo se ignora: es la defensa contra un correo falso que dice ser del banco.
 
 El banco del aviso **siempre sale del remitente**, nunca de lo que diga la IA.
@@ -282,7 +282,7 @@ Tablas `Device` y `PairingCode` de `PLAN.md` §6.
   - **Código bueno:** marca `usedAt` y crea el `Device`.
     - Token: `"dv_" + randomBytes(32).toString("base64url")`.
     - Guarda solo `tokenHash = sha256(token)`; el token en claro sale **una sola vez**, en esta respuesta.
-  - **Responde** `{ deviceToken, business:{ name }, webUrl: WEB_URL, capture }`, donde `capture` se arma de `bancos.json`:
+  - **Responde** `{ deviceToken, business:{ name }, webUrl: WEB_URL, capture }`, donde `capture` se arma de la tabla `Bank`:
     - `smsSenders` = unión de los `smsSenders`;
     - `smsKeywords` = unión de los `smsKeywords`;
     - `packages` = unión de los `appsAndroid`;
@@ -300,7 +300,7 @@ Con `requireDevice`. Cuerpo validado con zod: `{ source: "sms"|"push"|"test", se
 2. **La hora:** sin `receivedAt`, inválida, en el futuro o de hace menos de 2 min → ahora. Más de 7 días atrás → ahora. Si no, la que mandó el celular: así un aviso que se reintentó sin señal conserva su hora real.
 3. **El banco:**
    - `push`: por `app` contra los `appsAndroid`; si no, el `sender` (nombre de la app) contra `nombre` y `smsKeywords`, como palabra entera.
-   - `sms`: el `sender` en `smsSenders`. Un código corto puede ser de varios bancos (el dato-privado lo comparten tres): desempata con el nombre del banco dentro del texto. Sin remitente conocido, la palabra del banco en el texto.
+   - `sms`: el `sender` en `smsSenders`. Un código corto puede ser de varios bancos (pasa con tres): desempata con el nombre del banco dentro del texto. Sin remitente conocido, la palabra del banco en el texto.
    - Sin banco → `{ ok: true, ignored: "NOT_A_BANK" }`.
 4. **Notificación que no es un movimiento:**
    - Aplica solo a `push`: quita el «App:» del inicio y busca alguna de estas raíces, en minúsculas y sin tildes: `$`, `plata`, `dinero`, `pesos`, `cop`, `abon`, `recib`, `lleg`, `envi`, `mand`, `transf`, `consign`, `deposit`, `pag`, `compra`, `retir`, `saldo`, `cobr`, `debit`, `credit`, `bre-b`, `breb`, `llave`, `movimiento`.
@@ -326,7 +326,7 @@ Con `requireDevice`. Cuerpo validado con zod: `{ source: "sms"|"push"|"test", se
 **Probar sin la app:**
 ```
 curl -X POST $API/api/v1/ingest/phone -H "Authorization: Bearer dv_…" -H "Content-Type: application/json" \
-  -d '{"source":"push","sender":"Nequi","app":"dato-privado","text":"Nequi: Recibiste $2.000. JUAN PEREZ te envió $2.000"}'
+  -d '{"source":"push","sender":"Nequi","app":"<paquete de la app>","text":"Nequi: Recibiste $2.000. JUAN PEREZ te envió $2.000"}'
 ```
 
 ### 10.3 Extra: atajo de iPhone
@@ -360,7 +360,7 @@ El mismo endpoint sirve para un atajo de iPhone que reenvía los SMS del banco. 
 1. Correo de Bancolombia «Recibiste una transferencia por $45.000» → `INCOME_RECEIVED`, 45000, `UNMATCHED`.
 2. Extracto de Davivienda con «Pago mínimo $192.082» → `IGNORED`, nunca ingreso.
 3. «Enviaste $20.000 a…» de Nequi → `IGNORED` (`OUTGOING`).
-4. Correo de un dominio que no está en `bancos.json` → ni se guarda.
+4. Correo de un dominio que no está en la tabla `Bank` → ni se guarda.
 5. El mismo `providerId` dos veces → un solo aviso.
 6. Aviso con «a las 3:42» que llega a las 15:43 → `occurredAt` 15:42, no 03:42.
 

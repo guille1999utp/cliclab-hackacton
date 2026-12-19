@@ -353,3 +353,20 @@ model AssistantMessage {
 
   @@index([chatId, createdAt])
 }
+
+/// Catálogo de bancos. Se llena con scripts/cargar-bancos.ts; los datos no van en el repositorio.
+model Bank {
+  key          String   @id
+  nombre       String
+  activo       Boolean  @default(false)
+  color        String
+  prioridad    Int      @default(3)
+  /// Orden en el que lo ve el dueño.
+  orden        Int      @default(0)
+  emailSenders String[]
+  smsSenders   String[]
+  smsKeywords  String[]
+  appsAndroid  String[]
+  pideUltimos4 Boolean  @default(false)
+  updatedAt    DateTime @updatedAt
+}

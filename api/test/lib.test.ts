@@ -47,13 +47,13 @@ describe("time", () => {
 
 describe("banks", () => {
   it("reconoce dominios, subdominios y direcciones exactas", () => {
-    expect(bankForSender("Bancolombia <alertas@an.dato-privado>")).toBe("BANCOLOMBIA");
-    expect(bankForSender("dato-privado")).toBe("NEQUI");
+    expect(bankForSender("Bancolombia <alertas@an.avisos-bancolombia.test>")).toBe("BANCOLOMBIA");
+    expect(bankForSender("pagos@nequi.test")).toBe("NEQUI");
   });
   it("rechaza remitentes que solo se parecen", () => {
-    expect(bankForSender("x@falsodato-privado")).toBeNull();
-    expect(bankForSender("dato-privado@gmail.com")).toBeNull();
-    expect(bankForSender('"alertas@dato-privado" <ladron@gmail.com>')).toBeNull();
+    expect(bankForSender("x@falso-avisos-bancolombia.test")).toBeNull();
+    expect(bankForSender("avisos-bancolombia.test@gmail.com")).toBeNull();
+    expect(bankForSender('"pagos@bancolombia.test" <ladron@gmail.com>')).toBeNull();
   });
 });
 

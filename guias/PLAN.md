@@ -112,7 +112,7 @@ Tablas de Better Auth (las genera su CLI): `user`, `session`, `account`, `verifi
 | Campo | Tipo | Nota |
 | --- | --- | --- |
 | id, businessId | | |
-| bankKey | string | clave de `bancos.json` (`NEQUI`, `BANCOLOMBIA`…) |
+| bankKey | string | clave de la tabla `Bank` (`NEQUI`, `BANCOLOMBIA`…) |
 | last4 | string? | últimos 4 dígitos; las billeteras usan el celular |
 | label | string? | «Nequi de la tienda» |
 

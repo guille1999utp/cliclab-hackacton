@@ -70,24 +70,24 @@ describe("resolveOccurredAt", () => {
 
 describe("avisos del celular", () => {
   it("reconoce el banco de una notificación", () => {
-    expect(bankForPush("dato-privado", "Nequi")).toBe("NEQUI");
+    expect(bankForPush("test.nequi.app", "Nequi")).toBe("NEQUI");
     expect(bankForPush("com.otra.version", "Mi Bancolombia")).toBe("BANCOLOMBIA");
     expect(bankForPush("com.whatsapp", "WhatsApp")).toBeNull();
     expect(bankForPush(undefined, "Numero")).toBeNull();
   });
 
   it("reconoce el banco de un SMS", () => {
-    expect(bankForSms("dato-privado", "Recibiste $1.000")).toBe("BANCOLOMBIA");
-    expect(bankForSms("dato-privado", "Davivienda: abono por $1.000")).toBe("DAVIVIENDA");
-    expect(bankForSms("dato-privado", "DaviPlata: recibiste $1.000")).toBe("DAVIPLATA");
+    expect(bankForSms("11111", "Recibiste $1.000")).toBe("BANCOLOMBIA");
+    expect(bankForSms("22222", "Davivienda: abono por $1.000")).toBe("DAVIVIENDA");
+    expect(bankForSms("22222", "DaviPlata: recibiste $1.000")).toBe("DAVIPLATA");
     expect(bankForSms("99999", "Bancolombia: recibiste $1.000 desde Nequi")).toBe("BANCOLOMBIA");
     expect(bankForSms("99999", "Tu pedido va en camino")).toBeNull();
   });
 
   it("un banco apagado no se lee ni se confunde con otro", () => {
-    expect(bankForSms("dato-privado", "BBVA: abono por $1.000")).toBeNull();
+    expect(bankForSms("22222", "BBVA: abono por $1.000")).toBeNull();
     expect(bankForSms("99999", "Movii: recibiste $1.000 desde Nequi")).toBeNull();
-    expect(bankForPush("dato-privado", "BBVA")).toBeNull();
+    expect(bankForPush("test.bbva.app", "BBVA")).toBeNull();
   });
 
   it("un SMS desde un número de celular nunca es de un banco", () => {
@@ -120,7 +120,7 @@ describe("correo de Gmail", () => {
   const message = (plain: string | null, html: string, auth = "mx.google.com; dmarc=pass") => ({
     payload: {
       mimeType: "multipart/alternative",
-      headers: [{ name: "from", value: "Bancolombia <a@dato-privado>" }, { name: "Authentication-Results", value: auth }],
+      headers: [{ name: "from", value: "Bancolombia <a@bancolombia.test>" }, { name: "Authentication-Results", value: auth }],
       parts: [...(plain === null ? [] : [{ mimeType: "text/plain", body: { data: b64(plain) } }]), { mimeType: "text/html", body: { data: b64(html) } }],
     },
   });

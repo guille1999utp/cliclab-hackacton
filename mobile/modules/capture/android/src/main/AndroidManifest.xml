@@ -3,36 +3,11 @@
   <uses-permission android:name="android.permission.INTERNET" />
 
   <queries>
-    <package android:name="dato-privado" />
-    <package android:name="dato-privado" />
-    <package android:name="dato-privado" />
-    <package android:name="dato-privado" />
-    <package android:name="dato-privado" />
-    <package android:name="dato-privado" />
-    <package android:name="dato-privado" />
-    <package android:name="dato-privado" />
-    <package android:name="dato-privado" />
-    <package android:name="dato-privado" />
-    <package android:name="dato-privado" />
-    <package android:name="dato-privado" />
-    <package android:name="dato-privado" />
-    <package android:name="dato-privado" />
-    <package android:name="dato-privado" />
-    <package android:name="dato-privado" />
-    <package android:name="dato-privado" />
-    <package android:name="dato-privado" />
-    <package android:name="dato-privado" />
-    <package android:name="dato-privado" />
-    <package android:name="dato-privado" />
-    <package android:name="dato-privado" />
-    <package android:name="dato-privado" />
-    <package android:name="dato-privado" />
-    <package android:name="dato-privado" />
-    <package android:name="dato-privado" />
-    <package android:name="dato-privado" />
-    <package android:name="dato-privado" />
-    <package android:name="dato-privado" />
-    <package android:name="dato-privado" />
+    <!-- Apps con ícono: basta para leer el nombre de la que mandó la notificación. Cuáles se escuchan lo dice el API. -->
+    <intent>
+      <action android:name="android.intent.action.MAIN" />
+      <category android:name="android.intent.category.LAUNCHER" />
+    </intent>
     <package android:name="com.miui.securitycenter" />
     <package android:name="com.huawei.systemmanager" />
     <package android:name="com.hihonor.systemmanager" />

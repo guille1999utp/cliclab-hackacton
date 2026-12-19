@@ -31,7 +31,7 @@ Tuyo: todo `mobile/` en la raíz del repo (al lado de `api/` y `web/`), con su p
 No es tuyo:
 - Los endpoints de vinculación y de avisos del celular (`/api/v1/devices/*`, `/api/v1/ingest/phone`): los hace Kevin en el API (`GUIA-API.md` §10). Tú los consumes. Mientras no existan, trabajas contra el servidor de mentira de §11.
 - La tarjeta **Celulares Android** del panel, donde sale el código: también Kevin (`GUIA-PANEL.md` §5.7).
-- El catálogo `bancos.json`: lo copias tal cual; si falta un banco, avisas en el grupo.
+- El catálogo de bancos: está en la base de datos y es privado. La app solo trae nombre y color; a quién escuchar se lo manda el API al vincularse. Si falta un banco, avisas en el grupo.
 
 ## 4. Stack
 
@@ -65,8 +65,8 @@ mobile/
     config.ts              APP_NAME, API_URL (EXPO_PUBLIC_API_URL), WEB_URL
     pairing.ts             guardar / leer / borrar la vinculación
     capture.ts             envoltorio tipado del módulo nativo
-    banks.ts               arma las listas para el módulo desde bancos.json
-    bancos.json            copia de la raíz de guias/
+    banks.ts               nombre y color de cada banco
+    bancos.json            solo nombre y color
   modules/capture/
     expo-module.config.json
     android/build.gradle
@@ -92,7 +92,7 @@ App ─► /vincular: escribe 482913 ─► POST /devices/pair ─► { deviceTo
      ─► guarda token + listas (JS y nativo) ─► /permisos ─► /inicio
                                                                           │
 Nequi publica «Recibiste $2.000 de JUAN» ─► BankAlertsService ─► ¿es de un banco? ¿trae cifra? ¿repetida?
-Llega SMS del dato-privado ─────────────────────► SmsReceiver ──────────────► ¿remitente o palabra de banco?
+Llega SMS del <número del banco> ─────────────────────► SmsReceiver ──────────────► ¿remitente o palabra de banco?
                                                                           │ sí
                                              Sender: POST /ingest/phone (Bearer token) ─► 2xx listo
                                                         sin señal / 5xx ─► WorkManager reintenta
@@ -135,9 +135,9 @@ Sin login con Google en el celular. El OAuth en una app nativa necesita enlaces 
        "business": { "name": "Frutas Doña Rosa" },
        "webUrl": "https://…",
        "capture": {
-         "smsSenders": ["dato-privado", "dato-privado", "…"],
+         "smsSenders": ["<números de la tabla Bank>"],
          "smsKeywords": ["Bancolombia", "Nequi", "…"],
-         "packages": ["dato-privado", "…"],
+         "packages": ["<paquete de la app>", "…"],
          "bankNames": ["Nequi", "DaviPlata", "…"]
        }
      }
@@ -218,7 +218,7 @@ Abajo: botón principal **Seguir** (activo aunque falte alguno; con al menos uno
 ### 8.4 Menú de desarrollo (para la demo y las pruebas)
 
 Mantener presionado el número de versión al pie de `/inicio` durante 2 s:
-- **Simular notificación de Nequi**: manda por el mismo camino nativo un aviso `source: "push"`, `sender: "Nequi"`, `app: "dato-privado"`, texto «Nequi: Recibiste $2.000. JUAN PEREZ te envió $2.000» con la hora actual. Es el plan B de la demo si nadie puede transferir.
+- **Simular notificación de Nequi**: manda por el mismo camino nativo un aviso `source: "push"`, `sender: "Nequi"`, `app: "<paquete de la app>"`, texto «Nequi: Recibiste $2.000. JUAN PEREZ te envió $2.000» con la hora actual. Es el plan B de la demo si nadie puede transferir.
 - **Ver servidor actual** y **Cambiar servidor** (lo mismo que en `/vincular`).
 
 ## 9. El módulo nativo (`modules/capture`)
@@ -245,7 +245,7 @@ En `src/capture.ts` usa `requireOptionalNativeModule("Capture")`: devuelve `null
 - `RECEIVE_SMS` e `INTERNET`. Nada más.
 - `<receiver>` para `android.provider.Telephony.SMS_RECEIVED`, `exported="true"`, con **`android:permission="android.permission.BROADCAST_SMS"`**: sin eso, cualquier app instalada podría mandarle un «SMS» falso y fabricar un pago. Sin `android:priority`.
 - `<service>` del lector, `exported="true"`, con **`android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"`** y el `intent-filter` `android.service.notification.NotificationListenerService`. Su `android:label` es lo que el usuario ve en Ajustes: «{APP_NAME} · avisos de tus bancos».
-- `<queries>` con cada paquete de `appsAndroid` de `bancos.json` (desde Android 11 no se puede leer el nombre de una app ajena sin declararla) y los paquetes de las pantallas de inicio automático (`com.miui.securitycenter`, `com.huawei.systemmanager`, `com.coloros.safecenter`, `com.vivo.permissionmanager`, `com.samsung.android.lool`…). **No** uses `QUERY_ALL_PACKAGES`.
+- `<queries>` con la intención `MAIN`/`LAUNCHER` (desde Android 11 no se puede leer el nombre de una app ajena sin declararla; así no hace falta nombrar las de los bancos) y los paquetes de las pantallas de inicio automático (`com.miui.securitycenter`, `com.huawei.systemmanager`, `com.coloros.safecenter`, `com.vivo.permissionmanager`, `com.samsung.android.lool`…). **No** uses `QUERY_ALL_PACKAGES`.
 
 ### 9.3 `SmsReceiver`
 
@@ -253,7 +253,7 @@ En `src/capture.ts` usa `requireOptionalNativeModule("Capture")`: devuelve `null
 2. `Telephony.Sms.Intents.getMessagesFromIntent(intent)`. **Une todos los trozos antes de filtrar:** un SMS de más de 160 caracteres llega partido, y la palabra «Bancolombia» puede quedar en un trozo y el monto en otro.
 3. Filtro, en el teléfono: pasa si el remitente es uno de `smsSenders` **o** si el texto contiene una de `smsKeywords`. Es un **O** a propósito: los códigos cortos cambian entre operadores. Compara en minúsculas y sin tildes (`Normalizer` NFD + quitar `\p{Mn}`).
 4. Toma `receivedAt = System.currentTimeMillis()` **ahora** y mételo en el cuerpo, en ISO UTC. Así un reintento de horas después lleva la hora real del aviso. No uses la hora del centro de mensajes: algunos operadores la sellan con la zona mal.
-5. Cuerpo: `{ "source": "sms", "sender": "dato-privado", "text": "…", "receivedAt": "2026-12-19T20:41:05.123Z" }`.
+5. Cuerpo: `{ "source": "sms", "sender": "<número del banco>", "text": "…", "receivedAt": "2026-12-19T20:41:05.123Z" }`.
 6. `goAsync()` y envío en un hilo. **El receptor muere al salir de `onReceive`**, así que sin `goAsync` el envío se corta a la mitad en los celulares lentos.
 7. Ponle reloj: a los **8 s** suelta el broadcast pase lo que pase y encola el aviso. Android da 10 s, y `connectTimeout` no cubre el DNS: un DNS colgado no termina nunca y el sistema mata la app (ANR). Si el reloj gana y el intento también llega, el API lo bota como repetido.
 
@@ -272,7 +272,7 @@ En `onNotificationPosted(sbn)`, todo dentro de `try/catch`:
 4. **Sin una cifra, no sale:** si el texto no tiene ningún dígito, es una promoción o un recordatorio.
 5. **Repetidas:** las apps actualizan su notificación y Android la vuelve a entregar. Guarda en memoria `paquete|hash(texto)` y no reenvíes lo mismo en 10 minutos (máximo 64 entradas).
 6. `receivedAt` = `sbn.postTime` si es creíble (mayor que 0 y no más de 5 min en el futuro); si no, ahora.
-7. Cuerpo: `{ "source": "push", "sender": "Nequi", "app": "dato-privado", "text": "Nequi: Recibiste $2.000. …", "receivedAt": "…" }`.
+7. Cuerpo: `{ "source": "push", "sender": "Nequi", "app": "<paquete de la app>", "text": "Nequi: Recibiste $2.000. …", "receivedAt": "…" }`.
 8. Envío en un hilo con `Sender.sendOrQueue`. El servicio vive mientras el permiso esté encendido, así que aquí no hace falta `goAsync`.
 
 ### 9.5 `Sender`
@@ -329,21 +329,21 @@ El API hace lo demás:
 - junta el SMS y la notificación del mismo pago;
 - corre el cruce.
 
-**Ojo al probar:** un SMS que venga de un celular normal (7 dígitos o más) el API lo descarta como «no es de un banco», aunque diga «Nequi: recibiste…». Si no, cualquiera se confirmaría un pago escribiéndose un mensaje. La app lo muestra «Enviado», pero no crea pago. Para probar usa un remitente corto (`adb emu sms send dato-privado …`) o el menú de desarrollo de §8.4.
+**Ojo al probar:** un SMS que venga de un celular normal (7 dígitos o más) el API lo descarta como «no es de un banco», aunque diga «Nequi: recibiste…». Si no, cualquiera se confirmaría un pago escribiéndose un mensaje. La app lo muestra «Enviado», pero no crea pago. Para probar usa un remitente corto (`adb emu sms send <número del banco> …`) o el menú de desarrollo de §8.4.
 
 Para el bot no cambia nada: el aviso entra al mismo camino y sale el «✅ Ya entró».
 
 ## 11. Trabajar antes de que exista el API
 
 `mobile/scripts/mock-api.mjs` (Node, sin dependencias, puerto 4100):
-- `POST /api/v1/devices/pair`: con código `000000` devuelve un token falso, `business.name = "Negocio de prueba"` y las listas armadas desde `bancos.json`. Con otro código, `400 INVALID_CODE`.
+- `POST /api/v1/devices/pair`: con código `000000` devuelve un token falso, `business.name = "Negocio de prueba"` y las listas armadas desde `privado/bancos.json`, que no está en el repositorio. Con otro código, `400 INVALID_CODE`.
 - `GET /api/v1/devices/me` → estado falso.
 - `POST /api/v1/ingest/phone` → imprime el cuerpo bonito en la consola y responde `200`.
 
 Desde el emulador, el computador es `http://10.0.2.2:4100`. Desde un celular por USB: `adb reverse tcp:4100 tcp:4100` y `http://localhost:4100`.
 
 **Probar sin transferir plata:**
-- SMS en el emulador: `adb emu sms send dato-privado "Bancolombia: Recibiste una transferencia por $45.000 de JUAN PEREZ en tu cuenta *1234."`
+- SMS en el emulador: `adb emu sms send <número del banco> "Bancolombia: Recibiste una transferencia por $45.000 de JUAN PEREZ en tu cuenta *1234."`
 - Notificación (emulador o celular): `adb shell cmd notification post -S bigtext -t "Nequi" prueba "Recibiste \$2.000 de JUAN PEREZ"`. Esa notificación la publica el paquete `com.android.shell`, así que en builds de desarrollo agrega `com.android.shell` a `packages` (solo si `__DEV__`).
 - Lo real: que alguien te pase $1.000 por Nequi a un celular con la app.
 
@@ -387,11 +387,11 @@ A las 11:00 cambias `EXPO_PUBLIC_API_URL` al API de Kevin (túnel o Railway) y p
 
 ## 14. Pruebas que tienen que pasar
 
-1. SMS de `dato-privado` con «Bancolombia… $45.000» → un `POST` con `source: "sms"`, el texto entero y `receivedAt`.
+1. SMS de `<número del banco>` con «Bancolombia… $45.000» → un `POST` con `source: "sms"`, el texto entero y `receivedAt`.
 2. SMS de más de 160 caracteres → **un** `POST` con el texto completo, no dos trozos.
 3. SMS «hola, ¿vienes?» de un número personal → nada sale del teléfono, y nada en Actividad.
 4. SMS de un remitente desconocido que dice «Nequi: recibiste $10.000» → sale (filtro **O**).
-5. Notificación de Nequi con monto → `POST` con `source: "push"`, `app: "dato-privado"` y texto «Nequi: …».
+5. Notificación de Nequi con monto → `POST` con `source: "push"`, `app: "<paquete de la app>"` y texto «Nequi: …».
 6. La misma notificación actualizada dos veces en un minuto → **un** `POST`.
 7. Notificación de Nequi «Aprovecha tu crédito preaprobado» (sin cifras) → nada sale.
 8. Notificación de WhatsApp o de cualquier app que no es banco → nada sale.
