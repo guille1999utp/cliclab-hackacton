@@ -71,6 +71,7 @@ export default function ConnectionsScreen() {
           body={remote.banks === null ? t.unknown : t.banksBody(remote.banks)}
           badge={remote.banks === null ? t.unknown : remote.banks.length === 0 ? t.banksNone : t.banksCount(remote.banks.length)}
           badgeTone={remote.banks !== null && remote.banks.length > 0 ? "green" : "gray"}
+          onPress={() => router.push("/bancos")}
           testID="connections-banks"
         />
       </Rise>

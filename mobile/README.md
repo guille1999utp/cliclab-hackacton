@@ -10,6 +10,7 @@ Convierte el celular del negocio en un sensor: lee las notificaciones de las app
   - `/ingresos`: lista paginada con periodo (Hoy, 7 días, 30 días, Todos) y filtro por estado.
   - `/pago/[id]`: detalle, datos del pago, por dónde avisó el banco y «Confirmar el pago».
   - `/comprobante`: sube el comprobante elegido en la hoja «Subir un comprobante» (cámara, fotos o una imagen guardada; el API solo lee imágenes, no PDF) a `POST /api/v1/receipts` con la imagen tal cual como cuerpo (su `Content-Type`, máximo 10 MB) y muestra el veredicto según `outcome`: `VERIFIED`, `PENDING`, `ATTACHED`, `DUPLICATE`, `WRONG_DESTINATION` o `REJECTED`.
+  - `/bancos` («Mis bancos», desde la tarjeta de Conexiones): ve, agrega y quita las cuentas donde recibes (`GET /banks`, `GET|POST /accounts`, `DELETE /accounts/:id`); los últimos 4 dígitos solo se piden si el banco tiene `pideUltimos4`.
   - `/conexiones`, `/este-celular` (probar conexión, actividad, abrir panel, desvincular, versión) y `/sospechosos`.
 - `src/panel-api.ts`: rutas del panel con el token del celular. Un 401/403 ahí no desvincula: muestra «Esto todavía no está disponible desde el celular.».
 - `src/`: API, vinculación (secure-store), envoltorio del módulo nativo (`capture.ts`), catálogo de bancos.

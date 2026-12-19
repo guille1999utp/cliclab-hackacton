@@ -231,7 +231,7 @@ export const texts = {
     banksCount: (count: number) => (count === 1 ? "1 banco" : `${count} bancos`),
     banksBody: (names: string[]) =>
       names.length === 0
-        ? "Agrega tus cuentas desde el panel."
+        ? "Agrega las cuentas donde recibes."
         : names.length <= 2
           ? names.join(" y ")
           : `${names.slice(0, 2).join(", ")} y ${names.length - 2} más`,
@@ -239,6 +239,30 @@ export const texts = {
     devicesBody: "Los celulares que le avisan a tu negocio.",
     devicesCount: (count: number) => (count === 0 ? "Ninguno" : count === 1 ? "1 celular" : `${count} celulares`),
     unknown: "Sin datos",
+  },
+  banks: {
+    title: "Mis bancos",
+    intro: "Las cuentas donde recibes. Así te avisamos si un comprobante es de una transferencia a otra cuenta.",
+    empty: "No has agregado cuentas.",
+    emptyBody: "Agrega el banco donde te pagan.",
+    add: "Agregar banco",
+    endsIn: (last4: string) => `Termina en ${last4}`,
+    remove: (name: string) => `Quitar ${name}`,
+    removeTitle: "¿Quitar esta cuenta?",
+    removeBody: "Los comprobantes a esta cuenta ya no se van a reconocer como tuyos.",
+    removeYes: "Quitar",
+    removeCancel: "Cancelar",
+    removed: "Cuenta quitada",
+    alreadyGone: "Esa cuenta ya no existe.",
+    addTitle: "Agregar banco",
+    pickBank: "Elige el banco",
+    last4: "Últimos 4 dígitos (opcional)",
+    last4Invalid: "Son los últimos 4 dígitos.",
+    label: "Nombre para reconocerla (opcional)",
+    labelPlaceholder: "Ahorros del local",
+    save: "Guardar",
+    pickFirst: "Elige un banco.",
+    added: "Cuenta agregada",
   },
   suspicious: {
     title: "Pagos sospechosos",

@@ -34,6 +34,16 @@ const capture = {
   bankNames: unique(catalog.bancos.map((bank) => bank.nombre)),
 };
 
+/** Same keys and order as the active banks in api/src/banks/bancos.json. */
+const ACTIVE_KEYS = ["BANCOLOMBIA", "NEQUI", "DAVIPLATA", "DAVIVIENDA", "WOMPI", "NU", "LULO_BANK", "RAPPI", "BANCO_OCCIDENTE", "BANCO_CAJA_SOCIAL", "BANCO_FALABELLA"];
+const ACTIVE_BANKS = ACTIVE_KEYS.map((key) => catalog.bancos.find((bank) => bank.key === key)).filter(Boolean);
+
+const defaultAccounts = () => [
+  { id: "acc_1", bankKey: "BANCOLOMBIA", last4: "3679", label: null, createdAt: new Date().toISOString() },
+  { id: "acc_2", bankKey: "NEQUI", last4: null, label: null, createdAt: new Date().toISOString() },
+  { id: "acc_3", bankKey: "DAVIPLATA", last4: null, label: null, createdAt: new Date().toISOString() },
+];
+
 const defaultDevice = () => ({ id: randomUUID(), name: "Android", model: null, pairedAt: new Date().toISOString() });
 
 const state = {
@@ -165,7 +175,7 @@ const makePayments = () => {
   });
 };
 
-const panel = { payments: makePayments(), receipts: 0, open: true, forcedOutcome: null, uploads: [] };
+const panel = { payments: makePayments(), accounts: defaultAccounts(), receipts: 0, open: true, forcedOutcome: null, uploads: [] };
 
 const RECEIPT_LIMIT = Number(process.env.MOCK_RECEIPT_LIMIT ?? 10 * 1024 * 1024);
 const OUTCOMES = ["VERIFIED", "PENDING", "ATTACHED", "DUPLICATE", "DUPLICATE_MAYBE", "WRONG_DESTINATION", "REJECTED"];
@@ -294,13 +304,41 @@ const panelRoutes = (req, res, method, path, query) => {
       return true;
     }
   }
+  if (method === "GET" && path === "/api/v1/banks") {
+    if (!panelGuard(req, res)) return true;
+    send(res, 200, ACTIVE_BANKS.map(({ key, nombre, color, prioridad, pideUltimos4 }) => ({ key, nombre, color, prioridad, pideUltimos4 })));
+    return true;
+  }
   if (method === "GET" && path === "/api/v1/accounts") {
     if (!panelGuard(req, res)) return true;
-    send(res, 200, [
-      { id: "acc_1", bankKey: "BANCOLOMBIA", last4: "3679", label: null },
-      { id: "acc_2", bankKey: "NEQUI", last4: null, label: null },
-      { id: "acc_3", bankKey: "DAVIPLATA", last4: null, label: null },
-    ]);
+    send(res, 200, panel.accounts);
+    return true;
+  }
+  if (method === "POST" && path === "/api/v1/accounts") {
+    if (!panelGuard(req, res)) return true;
+    readJson(req).then((body) => {
+      if (body === null) return error(res, 400, "INVALID_JSON", "El cuerpo no es un JSON válido.");
+      const { bankKey, last4 = null, label = null } = body;
+      if (!ACTIVE_BANKS.some((bank) => bank.key === bankKey)) return error(res, 400, "INVALID_INPUT", "Ese banco no está en la lista.");
+      if (last4 !== null && !/^\d{4}$/.test(String(last4))) return error(res, 400, "INVALID_INPUT", "Son los últimos 4 dígitos.");
+      const trimmed = typeof label === "string" ? label.trim() : null;
+      if (trimmed !== null && trimmed.length > 40) return error(res, 400, "INVALID_INPUT", "Máximo 40 caracteres.");
+      const account = { id: randomUUID(), bankKey, last4, label: trimmed || null, createdAt: new Date().toISOString() };
+      panel.accounts.push(account);
+      console.log(`[accounts] + ${bankKey}`);
+      send(res, 201, account);
+    });
+    return true;
+  }
+  const accountMatch = /^\/api\/v1\/accounts\/([^/]+)$/.exec(path);
+  if (method === "DELETE" && accountMatch) {
+    if (!panelGuard(req, res)) return true;
+    const id = decodeURIComponent(accountMatch[1]);
+    const before = panel.accounts.length;
+    panel.accounts = panel.accounts.filter((account) => account.id !== id);
+    if (panel.accounts.length === before) return error(res, 404, "NOT_FOUND", "Esa cuenta ya no existe."), true;
+    console.log(`[accounts] - ${id}`);
+    send(res, 204);
     return true;
   }
   if (method === "GET" && path === "/api/v1/devices") {
@@ -459,6 +497,7 @@ const routes = {
     state.received = [];
     state.lastNotice = null;
     panel.payments = makePayments();
+    panel.accounts = defaultAccounts();
     panel.receipts = 0;
     panel.open = true;
     panel.forcedOutcome = null;

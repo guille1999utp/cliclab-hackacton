@@ -5,11 +5,13 @@ export type PanelErrorCode = "UNAVAILABLE" | "NOT_FOUND" | "CONFLICT" | "NETWORK
 
 export class PanelError extends Error {
   readonly code: PanelErrorCode;
+  readonly apiMessage: string | null;
 
-  constructor(code: PanelErrorCode) {
+  constructor(code: PanelErrorCode, apiMessage: string | null = null) {
     super(code);
     this.name = "PanelError";
     this.code = code;
+    this.apiMessage = apiMessage;
   }
 }
 
@@ -81,12 +83,12 @@ const str = (value: unknown): string | null => (typeof value === "string" && val
 
 const num = (value: unknown): number | null => (typeof value === "number" && Number.isFinite(value) ? value : null);
 
-const errorFor = (status: number): PanelError => {
+const errorFor = (status: number, apiMessage: string | null = null): PanelError => {
   if (status === 401 || status === 403) return new PanelError("UNAVAILABLE");
-  if (status === 404) return new PanelError("NOT_FOUND");
-  if (status === 409) return new PanelError("CONFLICT");
-  if (status === 413) return new PanelError("TOO_LARGE");
-  if (status === 400) return new PanelError("EMPTY");
+  if (status === 404) return new PanelError("NOT_FOUND", apiMessage);
+  if (status === 409) return new PanelError("CONFLICT", apiMessage);
+  if (status === 413) return new PanelError("TOO_LARGE", apiMessage);
+  if (status === 400) return new PanelError("EMPTY", apiMessage);
   return new PanelError("SERVER");
 };
 
@@ -105,7 +107,10 @@ const authHeader = async (): Promise<string> => {
   return `Bearer ${pairing.token}`;
 };
 
-const call = async (path: string, method: "GET" | "POST" = "GET"): Promise<unknown> => {
+const errorMessage = (payload: unknown): string | null =>
+  isRecord(payload) && isRecord(payload.error) ? str(payload.error.message) : null;
+
+const call = async (path: string, method: "GET" | "POST" | "DELETE" = "GET", body?: unknown): Promise<unknown> => {
   const [baseUrl, authorization] = await Promise.all([getServerUrl(), authHeader()]);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
@@ -113,7 +118,11 @@ const call = async (path: string, method: "GET" | "POST" = "GET"): Promise<unkno
   try {
     response = await fetch(`${baseUrl}/api/v1${path}`, {
       method,
-      headers: { Accept: "application/json", Authorization: authorization },
+      headers:
+        body === undefined
+          ? { Accept: "application/json", Authorization: authorization }
+          : { Accept: "application/json", Authorization: authorization, "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
       signal: controller.signal,
     });
   } catch {
@@ -122,7 +131,7 @@ const call = async (path: string, method: "GET" | "POST" = "GET"): Promise<unkno
     clearTimeout(timer);
   }
   const raw = await response.text().catch(() => "");
-  if (!response.ok) throw errorFor(response.status);
+  if (!response.ok) throw errorFor(response.status, errorMessage(parseBody(raw)));
   return parseBody(raw);
 };
 
@@ -217,6 +226,49 @@ export const getBankNames = async (): Promise<string[]> => {
     })
     .filter((name): name is string => name !== null);
   return [...new Set(names)];
+};
+
+export type BankOption = { key: string; nombre: string; color: string; prioridad: number; pideUltimos4: boolean };
+
+export type ReceivingAccount = { id: string; bankKey: string; last4: string | null; label: string | null };
+
+const parseBankOption = (value: unknown): BankOption | null => {
+  if (!isRecord(value)) return null;
+  const key = str(value.key);
+  const nombre = str(value.nombre);
+  if (key === null || nombre === null) return null;
+  return { key, nombre, color: str(value.color) ?? "", prioridad: num(value.prioridad) ?? 3, pideUltimos4: value.pideUltimos4 === true };
+};
+
+const parseAccount = (value: unknown): ReceivingAccount | null => {
+  if (!isRecord(value)) return null;
+  const id = str(value.id);
+  const bankKey = str(value.bankKey);
+  if (id === null || bankKey === null) return null;
+  return { id, bankKey, last4: str(value.last4), label: str(value.label) };
+};
+
+/** GET /banks: only the banks that can be added, in the panel's order. */
+export const getBanks = async (): Promise<BankOption[]> => {
+  const payload = await call("/banks");
+  if (!Array.isArray(payload)) throw new PanelError("SERVER");
+  return payload.map(parseBankOption).filter((item): item is BankOption => item !== null);
+};
+
+export const getAccounts = async (): Promise<ReceivingAccount[]> => {
+  const payload = await call("/accounts");
+  if (!Array.isArray(payload)) throw new PanelError("SERVER");
+  return payload.map(parseAccount).filter((item): item is ReceivingAccount => item !== null);
+};
+
+export const addAccount = async (input: { bankKey: string; last4: string | null; label: string | null }): Promise<ReceivingAccount> => {
+  const account = parseAccount(await call("/accounts", "POST", input));
+  if (account === null) throw new PanelError("SERVER");
+  return account;
+};
+
+export const removeAccount = async (id: string): Promise<void> => {
+  await call(`/accounts/${encodeURIComponent(id)}`, "DELETE");
 };
 
 export const getDevices = async (): Promise<Device[]> => {

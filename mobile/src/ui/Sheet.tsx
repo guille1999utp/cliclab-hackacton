@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Keyboard, Modal, PanResponder, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
+import { Dimensions, Keyboard, Modal, PanResponder, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -28,7 +28,9 @@ export function Sheet({ visible, onClose, children, testID }: SheetProps) {
 
   useEffect(() => {
     if (!visible) return;
-    const shown = Keyboard.addListener("keyboardDidShow", (event) => setKeyboardHeight(event.endCoordinates.height));
+    const shown = Keyboard.addListener("keyboardDidShow", (event) =>
+      setKeyboardHeight(Math.max(event.endCoordinates.height, Dimensions.get("screen").height - event.endCoordinates.screenY)),
+    );
     const gone = Keyboard.addListener("keyboardDidHide", () => setKeyboardHeight(0));
     return () => {
       shown.remove();
