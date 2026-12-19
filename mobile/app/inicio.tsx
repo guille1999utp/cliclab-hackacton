@@ -1,6 +1,5 @@
 import { Message01Icon, Notification03Icon, Unlink01Icon, WifiDisconnected01Icon } from "@hugeicons/core-free-icons";
 import Constants from "expo-constants";
-import * as Device from "expo-device";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, Linking, Pressable, StyleSheet, Text, View } from "react-native";
@@ -263,7 +262,6 @@ export default function HomeScreen() {
     setDevOpen(true);
   };
 
-  const model = Device.modelName ?? "Android";
   const businessName = pairing?.businessName ?? "";
   const bothOff = !permissions.notifications && !permissions.sms;
   const noticeStatus = lastNotice !== null ? noticeStatusLabel(lastNotice.paymentStatus, lastNotice.paymentOrigin) : null;
@@ -286,7 +284,6 @@ export default function HomeScreen() {
                 {businessName}
               </Text>
             )}
-            <Text style={tipo.detalle}>{t.device(model)}</Text>
           </View>
           <Logo size={44} />
         </Rise>

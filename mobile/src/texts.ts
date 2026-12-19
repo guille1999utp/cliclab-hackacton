@@ -57,7 +57,6 @@ export const texts = {
     continue: "Seguir",
   },
   home: {
-    device: (model: string) => `Este celular: ${model}`,
     statusTitle: "Estado",
     notifications: "Notificaciones de tus bancos",
     sms: "Mensajes de texto del banco",
