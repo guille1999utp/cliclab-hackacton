@@ -167,11 +167,11 @@ function SummaryCard({ data }: { data: SummaryOutput }) {
             {String(Math.abs(c.cambioPlata)).replace(".", ",")} %
           </span>
         ) : null}
-        {c ? <span>{c.plata ? `frente a ${c.contra}: ${formatCop(c.plata)}` : `Sin pagos ${c.contra} para comparar`}</span> : null}
+        {c ? <span>{c.plata ? `${`frente a ${c.contra}`.replace(" a el ", " al ")}: ${formatCop(c.plata)}` : `Sin pagos ${c.contra} para comparar`}</span> : null}
       </p>
       <dl className="mt-4 grid grid-cols-2 gap-2">
-        <Stat label="Pagos que entraron" value={String(entro.pagos)} />
-        <Stat label="Promedio por pago" value={formatCop(entro.ticketPromedio)} />
+        <Stat label="Pagos" value={String(entro.pagos)} />
+        <Stat label="Promedio" value={formatCop(entro.ticketPromedio)} />
       </dl>
       {shown.length ? (
         <ul className="mt-3 divide-y divide-line">

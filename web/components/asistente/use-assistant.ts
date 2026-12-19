@@ -147,12 +147,17 @@ export type Assistant = ReturnType<typeof useAssistant>;
 export function useStickToEnd(messages: UIMessage[]) {
   const box = useRef<HTMLDivElement>(null);
   const stuck = useRef(true);
+  const lastTop = useRef(0);
   const [away, setAway] = useState(false);
   const onScroll = () => {
     const el = box.current;
     if (!el) return;
-    stuck.current = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
-    setAway(!stuck.current);
+    const near = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
+    // Solo se suelta si la persona subió: bajar animado también pasa por aquí lejos del final.
+    if (near) stuck.current = true;
+    else if (el.scrollTop < lastTop.current) stuck.current = false;
+    lastTop.current = el.scrollTop;
+    setAway(!near && !stuck.current);
   };
   const toEnd = useCallback((behavior: ScrollBehavior = "smooth") => {
     stuck.current = true;

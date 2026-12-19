@@ -142,7 +142,9 @@ const sameText = (message: UIMessage, text: string) => message.parts.flatMap((p)
 /** Lo último de la conversación, empezando siempre por algo que dijo la persona. */
 function recent(messages: UIMessage[]): UIMessage[] {
   const cut = messages.slice(-MAX_HISTORY);
-  return cut.slice(Math.max(0, cut.findIndex((m) => m.role === "user")));
+  const from = cut.slice(Math.max(0, cut.findIndex((m) => m.role === "user")));
+  // Una pregunta detenida queda sin respuesta: se marca para que el modelo no la conteste junto con la siguiente.
+  return from.flatMap((m, i) => (m.role === "user" && from[i + 1]?.role === "user" ? [m, { id: `${m.id}-detenida`, role: "assistant" as const, parts: [{ type: "text" as const, text: "(La persona detuvo esta respuesta. No la retomes si no la vuelve a pedir.)" }] }] : [m]));
 }
 
 /** La hora va con el último mensaje y no en las instrucciones, para no dañar la caché del modelo. */

@@ -77,7 +77,7 @@ interface Row {
 function Columns({ rows, max, money, show }: { rows: Row[]; max: number; money: boolean; show: (n: number) => string }) {
   const still = useReducedMotion();
   const best = rows.findIndex((r) => r.value === max);
-  const every = Math.ceil(rows.length / 6);
+  const every = Math.ceil(rows.length / 5);
   const dense = rows.length > 16;
   return (
     <div className="pt-7">
@@ -98,7 +98,7 @@ function Columns({ rows, max, money, show }: { rows: Row[]; max: number; money: 
       <div aria-hidden className={cn("mt-2 flex text-[0.6875rem] text-ink-soft", dense ? "gap-0.5" : "gap-1.5 sm:gap-2.5")}>
         {rows.map((r, i) => (
           <span key={r.nombre} className="relative h-4 min-w-0 flex-1">
-            {i % every === 0 ? <span className={cn("absolute whitespace-nowrap", i === 0 && rows.length > 8 ? "left-0" : i === rows.length - 1 && rows.length > 8 ? "right-0" : "left-1/2 -translate-x-1/2")}>{r.axis}</span> : null}
+            {i % every === 0 ? <span className={cn("absolute whitespace-nowrap", rows.length <= 8 ? "left-1/2 -translate-x-1/2" : i === rows.length - 1 ? "right-0" : "left-0")}>{r.axis}</span> : null}
           </span>
         ))}
       </div>

@@ -41,14 +41,14 @@ export function PaymentList({ payments, onOpen, wide = false }: { payments: Paym
                     <span className="shrink-0 tabular-nums">{when(p.occurredAt)}</span>
                     {p.bankLabel ? (
                       <>
-                        <BankLogo bank={findBank(p.bankLabel)} size="sm" />
+                        {p.bankLabel === "Efectivo" ? null : <BankLogo bank={findBank(p.bankLabel)} size="sm" />}
                         <span className="truncate">{p.bankLabel}</span>
                       </>
                     ) : null}
                   </span>
                 </span>
                 <span className={cn("hidden min-w-0 items-center gap-2 text-sm", wide && "lg:flex")}>
-                  {p.bankLabel ? <BankLogo bank={findBank(p.bankLabel)} /> : null}
+                  {p.bankLabel && p.bankLabel !== "Efectivo" ? <BankLogo bank={findBank(p.bankLabel)} /> : null}
                   <span className="truncate">{p.bankLabel ?? "Sin banco"}</span>
                 </span>
                 <span className={cn("hidden truncate text-sm text-ink-soft", wide && "lg:block")}>{p.reportedByName ?? (p.origin === "BANK" ? "Solo el banco" : "Sin nombre")}</span>

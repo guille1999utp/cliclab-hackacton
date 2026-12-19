@@ -264,6 +264,21 @@ Todos detrás de `requireSession`. El negocio siempre sale de la sesión. Valida
 
 **Para la demo:** `POST /dev/notice` es el plan B si el correo del banco tarda. También sirve para que Guillermo pruebe y para revisar el panel sin transferir.
 
+### Asistente del panel
+
+`api/src/assistant/`. Lee y actúa con las mismas funciones del panel: nunca hace cuentas por su lado ni inventa cifras. Modelo: el mismo de los avisos (`gemini-3.5-flash-lite`).
+
+| Ruta | Qué hace |
+|---|---|
+| `GET /assistant/chats` | Conversaciones de la persona |
+| `GET /assistant/chats/:id` | Mensajes de una |
+| `POST /assistant/chats/:id/messages` | Manda un mensaje o contesta una tarjeta. Responde por partes (streaming) |
+| `DELETE /assistant/chats/:id` | La borra |
+
+- Todo lo que cambia datos (registrar, verificar, borrar) sale primero en una tarjeta y solo corre cuando la persona acepta, con el botón o escribiendo «sí».
+- Los totales suman lo que entró: verificados y sin comprobante.
+- Para ver comparaciones con un negocio de prueba: `npx tsx scripts/sembrar-historia.ts correo@del.dueño 45`.
+
 ## 10. Avisos desde el celular Android (MVP)
 
 La app de Nicolás (`GUIA-APP.md`) lee en el celular del negocio las notificaciones de las apps de los bancos y sus SMS, y te los manda. Aquí entra lo que no avisa por correo: casi todo Nequi y Daviplata.

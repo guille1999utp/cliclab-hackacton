@@ -260,6 +260,12 @@ La enlaza el bot con el botón **Ver ejemplo**. Corta, para el celular del cajer
 
 Visible solo con `NEXT_PUBLIC_DEV_TOOLS=true`. Un formulario de monto + nombre + banco → **Simular aviso del banco** → `POST /dev/notice`. Muestra la respuesta: «Cruzó con el pago de las 3:42 p. m.» o «Creó un pago sin comprobante». Es el plan B de la demo si el correo del banco se demora.
 
+### 5.10 `/asistente`
+
+Conversaciones a la izquierda y chat a la derecha; en el celular, las conversaciones abren en un panel. Cada respuesta puede traer tarjeta de resumen, gráfica, hoja con descarga a Excel, lista de pagos o tarjeta de confirmación. Se le puede arrastrar o adjuntar un comprobante. Código en `components/asistente/`.
+
+Preguntas para probarlo: «¿cuánto vendí la semana pasada y por qué?», «¿qué día vendo más?», «¿cuántos no han entrado hoy?», «confirma a mano los de hoy que no han entrado», «registra 20 mil en efectivo de Marta», «hazme un Excel con ventas por cliente de este mes».
+
 ## 6. Componentes compartidos
 
 - `StatusBadge({ status, origin })` mapea según `PLAN.md` §8:

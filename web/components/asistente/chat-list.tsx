@@ -39,8 +39,8 @@ export function ChatList({ current, onOpen, onDeleted }: { current: string | nul
             <ul className="grid grid-cols-1 gap-0.5">
               {g.chats.map((c) => (
                 <li key={c.id} className={cn("group/chat relative flex items-center rounded-2xl transition-colors", c.id === current ? "bg-ink/8" : "hover:bg-ink/5")}>
-                  <button type="button" aria-current={c.id === current || undefined} onClick={() => onOpen(c.id)} className="h-11 min-w-0 flex-1 truncate rounded-2xl px-3 text-left text-[0.95rem]">{c.title}</button>
-                  <button type="button" aria-label={`Borrar «${c.title}»`} onClick={() => setDeleting(c)} className="grid size-11 shrink-0 place-items-center rounded-2xl text-ink-soft transition-opacity hover:text-danger focus-visible:opacity-100 lg:opacity-0 lg:group-hover/chat:opacity-100">
+                  <button type="button" aria-current={c.id === current || undefined} onClick={() => onOpen(c.id)} className="h-11 min-w-0 flex-1 truncate rounded-2xl px-3 text-left text-[0.95rem] lg:group-hover/chat:pr-11">{c.title}</button>
+                  <button type="button" aria-label={`Borrar «${c.title}»`} onClick={() => setDeleting(c)} className="grid size-11 shrink-0 place-items-center rounded-2xl text-ink-soft transition-opacity lg:absolute lg:right-0 hover:text-danger focus-visible:opacity-100 lg:opacity-0 lg:group-hover/chat:opacity-100">
                     <Icon icon={Delete02Icon} className="size-4.5" />
                   </button>
                 </li>
