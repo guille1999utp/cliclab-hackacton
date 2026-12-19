@@ -99,6 +99,11 @@ export function unregisteredNumber(): OutMessage {
   );
 }
 
+/** Texto del botón nativo «Compartir número» (WhatsApp pone el botón). */
+export function shareNumberRequest(): string {
+  return `🔒 *No veo tu número*\n\nTienes nombre de usuario en WhatsApp y por eso tu número me llega oculto. Toca el botón para compartirlo y así sé de qué negocio eres.\n\nDespués vuelve a mandarme el comprobante.`;
+}
+
 export function audioNotSupported(): OutMessage {
   return text(`🎧 *Por ahora no escucho audios*\n\nMándame la foto del comprobante y lo reviso.`);
 }

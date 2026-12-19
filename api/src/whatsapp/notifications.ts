@@ -1,5 +1,6 @@
 import { paymentView } from "../receipts/view.js";
 import { events, prisma } from "./contracts.js";
+import { addressForPhone } from "./identity.js";
 import { claimNotification, waitPendingSend } from "./ledger.js";
 import { alreadyEntered, notConfirmed, verified } from "./messages.js";
 import { reply } from "./send.js";
@@ -41,7 +42,7 @@ async function onVerified(paymentId: string, via: "notice" | "manual"): Promise<
 
   // Nunca decir «el banco confirmó» si fue una aprobación a mano.
   const msg = via === "manual" ? verified(p.id, paymentView(p), { manual: true }) : alreadyEntered(p.id, paymentView(p));
-  await reply(p.reportedByPhone, msg, p.waMessageId);
+  await reply(addressForPhone(p.reportedByPhone), msg, p.waMessageId);
 }
 
 async function onNotFound(paymentId: string): Promise<void> {
@@ -49,5 +50,5 @@ async function onNotFound(paymentId: string): Promise<void> {
   const p = await loadWaiting(paymentId);
   if (!p || p.status !== "NOT_FOUND") return;
   if (!claimNotification(`not_found:${p.id}`)) return;
-  await reply(p.reportedByPhone, notConfirmed(p.id, paymentView(p)), p.waMessageId);
+  await reply(addressForPhone(p.reportedByPhone), notConfirmed(p.id, paymentView(p)), p.waMessageId);
 }

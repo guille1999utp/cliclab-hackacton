@@ -66,6 +66,44 @@ describe("webhook de Kapso", () => {
     const batch = { type: "whatsapp.message.received", batch: true, data: [item("inbound"), item("outbound"), item("inbound", "text")] };
     expect(normalizeWebhook(batch)).toHaveLength(2);
   });
+
+  it("acepta a quien oculta su número con nombre de usuario (solo id de usuario)", () => {
+    const hidden = item("inbound");
+    (hidden.message as Record<string, unknown>).from = null;
+    (hidden.message as Record<string, unknown>).from_user_id = "CO.1709777464277602";
+    const [x] = normalizeWebhook(hidden);
+    expect(x).toMatchObject({ from: "", userId: "CO.1709777464277602", sharedPhone: null });
+  });
+
+  it("lee el número que compartieron con el botón, no un contacto reenviado", () => {
+    const shared = (origin: string) => ({
+      message: {
+        id: "wamid.2",
+        type: "contacts",
+        from_user_id: "CO.1",
+        contacts: [{ origin, phones: [{ phone: "+57 322 000 1111", wa_id: "573220001111" }] }],
+        kapso: { direction: "inbound" },
+      },
+    });
+    expect(normalizeWebhook(shared("contact_request"))[0]?.sharedPhone).toBe("573220001111");
+    expect(normalizeWebhook(shared("other"))[0]?.sharedPhone).toBeNull();
+  });
+});
+
+describe("destino del envío", async () => {
+  const { destination } = await import("../src/whatsapp/kapso.js");
+  it("celular en `to`, id de usuario en `recipient`", () => {
+    expect(destination("573001234567")).toEqual({ to: "573001234567" });
+    expect(destination("CO.1709777464277602")).toEqual({ recipient: "CO.1709777464277602" });
+  });
+
+  it("los avisos posteriores van al id de usuario si ya lo conocemos", async () => {
+    const id = await import("../src/whatsapp/identity.js");
+    id.forgetPhones();
+    expect(id.addressForPhone("573220001111")).toBe("573220001111");
+    id.rememberPhone("CO.1", "573220001111");
+    expect(id.addressForPhone("573220001111")).toBe("CO.1");
+  });
 });
 
 describe("intención del texto", () => {

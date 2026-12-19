@@ -1,6 +1,15 @@
 import { requireConfig } from "../config.js";
 
 const KAPSO_API_BASE_URL = "https://api.kapso.ai/meta/whatsapp/v24.0";
+const KAPSO_PLATFORM_URL = "https://api.kapso.ai/platform/v1";
+
+/**
+ * Destino de un mensaje: un celular (solo dígitos) va en `to`; un id de usuario de WhatsApp
+ * (BSUID, p. ej. "CO.1709…", cuando la persona usa nombre de usuario y oculta su número) va en `recipient`.
+ */
+export function destination(address: string): { to: string } | { recipient: string } {
+  return /^\d+$/.test(address) ? { to: address } : { recipient: address };
+}
 
 // Cliente mínimo de Kapso. Kapso hace de proxy de WhatsApp Cloud API:
 // los cuerpos de los mensajes tienen el formato de Meta.
@@ -36,7 +45,7 @@ const clip = (s: string, max: number) => (s.length <= max ? s : `${s.slice(0, ma
 export function sendText(to: string, body: string, replyTo?: string | null) {
   return postMessage({
     recipient_type: "individual",
-    to,
+    ...destination(to),
     type: "text",
     ...context(replyTo),
     text: { body: clip(body, 4096), preview_url: false },
@@ -54,7 +63,7 @@ export interface CtaCard {
 export function sendCtaUrl(to: string, card: CtaCard, replyTo?: string | null) {
   return postMessage({
     recipient_type: "individual",
-    to,
+    ...destination(to),
     type: "interactive",
     ...context(replyTo),
     interactive: {
@@ -68,6 +77,35 @@ export function sendCtaUrl(to: string, card: CtaCard, replyTo?: string | null) {
       },
     },
   });
+}
+
+/** Botón nativo de WhatsApp para que la persona comparta su número con el bot. */
+export function sendContactRequest(to: string, body: string, replyTo?: string | null) {
+  return postMessage({
+    recipient_type: "individual",
+    ...destination(to),
+    type: "interactive",
+    ...context(replyTo),
+    interactive: {
+      type: "request_contact_info",
+      body: { text: clip(body, 1024) },
+      action: { name: "request_contact_info" },
+    },
+  });
+}
+
+/** Celular que Kapso ya conoce para un id de usuario de WhatsApp, o null. */
+export async function lookupContactPhone(userId: string): Promise<string | null> {
+  const res = await fetch(`${KAPSO_PLATFORM_URL}/whatsapp/contacts/${encodeURIComponent(userId)}`, {
+    headers: { "X-API-Key": requireConfig("KAPSO_API_KEY") },
+    signal: AbortSignal.timeout(5_000),
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new KapsoError(res.status, await res.text().catch(() => ""));
+  const json = (await res.json()) as { data?: { wa_id?: unknown } } & { wa_id?: unknown };
+  const waId = json.data?.wa_id ?? json.wa_id;
+  const digits = typeof waId === "string" ? waId.replace(/\D/g, "") : "";
+  return digits || null;
 }
 
 /** Marca leído y muestra «escribiendo…» (se quita solo al responder o a los ~25 s). */

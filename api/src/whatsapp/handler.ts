@@ -1,13 +1,15 @@
 import { processReceipt } from "../receipts/process.js";
 import { findActiveMember, shouldNotifyUnregistered, type ActiveMember } from "./identify.js";
 import { asksToVerify, isGreeting } from "./intents.js";
-import { markReadAndTyping } from "./kapso.js";
+import { resolvePhone } from "./identity.js";
+import { markReadAndTyping, sendContactRequest } from "./kapso.js";
 import {
   askForPhoto,
   audioNotSupported,
   formatErrors,
   greeting,
   offTopic,
+  shareNumberRequest,
   unexpectedError,
   unregisteredNumber,
   type OutMessage,
@@ -31,18 +33,33 @@ export async function handleIncoming(msg: IncomingMessage): Promise<void> {
     );
   }
 
-  const send = (m: OutMessage) => reply(msg.from, m, msg.waMessageId);
+  // Se responde a donde llegó: al celular o, si WhatsApp lo ocultó, al id de usuario.
+  const address = msg.from || msg.userId;
+  if (!address) return;
+  const send = (m: OutMessage) => reply(address, m, msg.waMessageId);
 
   // 7. ¿quién escribe?
-  const member = await findActiveMember(msg.from);
+  const phone = await resolvePhone(msg);
+  if (!phone) {
+    // Número oculto por nombre de usuario: se le pide con el botón nativo de WhatsApp.
+    await sendContactRequest(address, shareNumberRequest(), msg.waMessageId);
+    return;
+  }
+
+  const member = await findActiveMember(phone);
   if (!member) {
-    if (shouldNotifyUnregistered(msg.from)) await send(unregisteredNumber());
+    if (shouldNotifyUnregistered(phone)) await send(unregisteredNumber());
     return;
   }
 
   // 8–9. ruta + respuesta
   try {
-    await route(msg, member, send);
+    if (msg.sharedPhone) {
+      // Acaba de compartir su número con el botón: ya sabemos quién es.
+      await send(greeting(member.name, member.business.name));
+      return;
+    }
+    await route({ ...msg, from: phone }, member, send);
   } catch (err) {
     console.error(`[whatsapp] falló el mensaje ${msg.waMessageId}:`, err);
     if (msg.type === "image") {
