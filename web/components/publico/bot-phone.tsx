@@ -8,6 +8,7 @@ import { LogoMark } from "@/components/brand/logo";
 import { Icon } from "@/components/ui/icon";
 import { APP_NAME } from "@/lib/config";
 import { cn } from "@/lib/cn";
+import { ReceiptShot } from "./receipt-shot";
 
 interface Case {
   key: string;
@@ -123,7 +124,7 @@ export function BotPhone({ className }: { className?: string }) {
                 </div>
               </div>
 
-              <div className="px-4 pt-5 xl:px-5 lg:[@media(max-height:51rem)]:[zoom:0.82] 2xl:[@media(min-height:58rem)]:[zoom:1.15]">
+              <div className="px-4 pt-5 xl:px-5 max-lg:[zoom:0.9] lg:[@media(max-height:51rem)]:[zoom:0.72] 2xl:[@media(min-height:58rem)]:[zoom:1.15]">
                 <AnimatePresence mode="wait" initial={false}>
                   <motion.div key={current.key} {...ENTER} exit={{ opacity: 0, filter: "blur(12px)", transition: { duration: 0.25 } }} className="grid gap-3">
                     <ReceiptBubble item={current} />
@@ -181,17 +182,7 @@ const Time = ({ read = false }: { read?: boolean }) => (
 function ReceiptBubble({ item }: { item: Case }) {
   return (
     <div className="ml-auto w-[15.5rem] rounded-[1.5rem] rounded-tr-md bg-lime p-1.5 xl:w-[17rem]">
-      <div className="rounded-[1.15rem] bg-card px-4 py-4 text-center">
-        <span className="mx-auto grid size-9 place-items-center rounded-full bg-indigo/10 text-indigo">
-          <Icon icon={Tick02Icon} strokeWidth={2.4} />
-        </span>
-        <p className="mt-1.5 text-xs text-ink-soft">Transferencia exitosa</p>
-        <p className="font-display text-[2rem] leading-tight font-semibold tracking-tight tabular-nums">{item.amount}</p>
-        <dl className="mt-2 grid gap-1 border-t border-dashed border-ink/15 pt-2.5 text-xs">
-          <Row label="Para" value={item.to} />
-          <Row label="Comprobante" value={item.reference} />
-        </dl>
-      </div>
+      <ReceiptShot amount={item.amount} to={item.to} reference={item.reference} />
       <div className="px-2.5 pt-2 pb-1">
         <p className="text-[0.95rem]">{item.ask}</p>
         <Time read />
