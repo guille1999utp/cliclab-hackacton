@@ -9,7 +9,7 @@ El cajero manda la foto del comprobante por WhatsApp. La IA la lee, el sistema l
 | `api/` | Express + Prisma: login, avisos del banco, motor de cruce | Kevin | [GUIA-API](guias/GUIA-API.md) |
 | `api/src/{whatsapp,receipts,assistant}/` | Bot de WhatsApp y lectura de comprobantes | Guillermo | [GUIA-WHATSAPP](guias/GUIA-WHATSAPP.md) |
 | `web/` | Panel del dueño, Next.js | Kevin | [GUIA-PANEL](guias/GUIA-PANEL.md) |
-| `mobile/` | App Android que lee notificaciones y SMS del banco | Nicolás | [GUIA-APP](guias/GUIA-APP.md) |
+| `mobile/` | App Android que lee notificaciones y SMS del banco | Nicolás | [GUIA-APP](guias/GUIA-APP.md) y [GUIA-DISENO-APP](guias/GUIA-DISENO-APP.md) |
 
 Antes de tocar código: [guias/PLAN.md](guias/PLAN.md).
 
@@ -37,7 +37,7 @@ npm install
 npm run dev
 ```
 
-Con `NEXT_PUBLIC_USE_MOCKS=true` el panel funciona con datos de mentira, sin API.
+Para verlo con datos: registra un negocio y, en `api/`, corre `npx tsx scripts/sembrar-demo.ts tu@correo.com`.
 
 ## Reglas
 

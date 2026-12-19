@@ -1,0 +1,168 @@
+"use client";
+
+import { Logout03Icon, SidebarLeftIcon } from "@hugeicons/core-free-icons";
+import { useQueryClient } from "@tanstack/react-query";
+import { motion } from "motion/react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState, type ReactNode } from "react";
+import { Logo, LogoMark } from "@/components/brand/logo";
+import { Button } from "@/components/ui/button";
+import { Icon } from "@/components/ui/icon";
+import { Modal } from "@/components/ui/modal/modal";
+import { LoadError, Skeleton } from "@/components/ui/states";
+import { ApiError } from "@/lib/api";
+import { authClient } from "@/lib/auth-client";
+import { cn } from "@/lib/cn";
+import { bogotaDay } from "@/lib/format";
+import { useSidebar } from "@/lib/hooks";
+import { useDashboard, useMe } from "@/lib/queries";
+import type { Me } from "@/lib/types";
+import { NAV, type NavItem } from "./nav";
+
+/** Barra lateral en escritorio, barra de abajo en el celular, y la guarda de sesión. */
+export function PanelShell({ children }: { children: ReactNode }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const me = useMe();
+  const { collapsed, toggle } = useSidebar();
+  const current = NAV.find((item) => pathname.startsWith(item.href));
+
+  const unauthorized = me.error instanceof ApiError && me.error.status === 401;
+  const noBusiness = me.data && !me.data.business;
+  useEffect(() => {
+    if (unauthorized) router.replace(`/entrar?volver=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+    else if (noBusiness) router.replace("/bienvenida");
+  }, [unauthorized, noBusiness, router]);
+
+  const ready = Boolean(me.data?.business) && !unauthorized;
+
+  return (
+    <div className="min-h-dvh">
+      <aside className={cn("fixed inset-y-0 left-0 z-40 hidden flex-col gap-6 p-4 transition-[width] duration-300 ease-out-expo lg:flex", collapsed ? "w-20" : "w-64")}>
+        <Link href="/inicio" aria-label="Ir al inicio" className={cn("flex h-12 items-center", collapsed ? "justify-center" : "px-2")}>
+          {collapsed ? <LogoMark /> : <Logo />}
+        </Link>
+        <nav aria-label="Secciones" className="flex-1">
+          <ul className="grid gap-1">
+            {NAV.map((item) => (
+              <li key={item.href}>
+                <SideLink item={item} active={item === current} collapsed={collapsed} enabled={ready} />
+              </li>
+            ))}
+          </ul>
+        </nav>
+        {me.data ? <AccountButton me={me.data} compact={collapsed} /> : <Skeleton className="h-14 rounded-2xl" />}
+      </aside>
+
+      <div className={cn("transition-[padding] duration-300 ease-out-expo", collapsed ? "lg:pl-20" : "lg:pl-64")}>
+        <header className="sticky top-0 z-30 bg-paper/85 backdrop-blur-md">
+          <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3 sm:px-6 lg:px-8">
+            <Button variant="soft" onClick={toggle} aria-label={collapsed ? "Expandir la barra lateral" : "Contraer la barra lateral"} className="hidden w-11 px-0 lg:inline-flex">
+              <Icon icon={SidebarLeftIcon} />
+            </Button>
+            <div className="min-w-0 flex-1">
+              <h1 className="truncate font-display text-3xl leading-tight font-bold tracking-[-0.04em]">{current?.label}</h1>
+              <p className="hidden truncate text-sm text-ink-soft sm:block">{current?.description}</p>
+            </div>
+            <div className="lg:hidden">{me.data ? <AccountButton me={me.data} compact /> : <Skeleton className="size-11 rounded-full" />}</div>
+          </div>
+        </header>
+        <main className="mx-auto max-w-7xl px-4 pt-2 pb-32 sm:px-6 lg:px-8 lg:pb-12">
+          {me.isError && !unauthorized && !me.data ? <LoadError onRetry={() => me.refetch()} /> : ready ? children : <PageSkeleton />}
+        </main>
+      </div>
+
+      <nav aria-label="Secciones" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-paper/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden">
+        <ul className="mx-auto grid max-w-lg grid-cols-5 px-1">
+          {NAV.filter((item) => !item.desktopOnly).map((item) => {
+            const active = item === current;
+            return (
+              <li key={item.href}>
+                <Link href={item.href} aria-current={active ? "page" : undefined} className={cn("group flex h-16 flex-col items-center justify-center gap-1 text-[0.6875rem] font-medium transition-colors", active ? "text-ink" : "text-ink-soft")}>
+                  <span className="relative grid h-7 w-12 place-items-center">
+                    {active ? <motion.span layoutId="tab-activa" transition={{ type: "spring", stiffness: 420, damping: 34 }} className="absolute inset-0 rounded-full bg-lime" /> : null}
+                    <Icon icon={item.icon} className="relative size-5.5" />
+                    {item.href === "/sospechosos" && ready ? <SuspiciousCount className="absolute -top-1 -right-0.5" /> : null}
+                  </span>
+                  {item.label}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+    </div>
+  );
+}
+
+function SideLink({ item, active, collapsed, enabled }: { item: NavItem; active: boolean; collapsed: boolean; enabled: boolean }) {
+  return (
+    <Link href={item.href} aria-current={active ? "page" : undefined} aria-label={item.label} title={collapsed ? item.label : undefined} className={cn("group relative flex h-12 items-center gap-3 rounded-2xl font-medium transition-colors", collapsed ? "justify-center" : "px-3.5", active ? "text-ink" : "text-ink-soft hover:bg-ink/5 hover:text-ink")}>
+      {active ? <motion.span layoutId="seccion-activa" transition={{ type: "spring", stiffness: 420, damping: 36 }} className="absolute inset-0 rounded-2xl bg-ink/8" /> : null}
+      <Icon icon={item.icon} className="relative" />
+      {collapsed ? null : <span className="relative flex-1 truncate">{item.label}</span>}
+      {item.href === "/sospechosos" && enabled ? <SuspiciousCount className={collapsed ? "absolute top-1 right-1" : "relative"} /> : null}
+    </Link>
+  );
+}
+
+function SuspiciousCount({ className }: { className?: string }) {
+  const { data } = useDashboard(bogotaDay());
+  const count = data?.kpis.suspicious ?? 0;
+  if (!count) return null;
+  return (
+    <span className={cn("grid h-5 min-w-5 place-items-center rounded-full bg-danger px-1.5 text-[0.6875rem] font-semibold text-white tabular-nums", className)}>
+      {count}
+      <span className="sr-only"> abiertos</span>
+    </span>
+  );
+}
+
+function AccountButton({ me, compact }: { me: Me; compact: boolean }) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const client = useQueryClient();
+  const name = me.user.name || me.user.email;
+
+  async function signOut() {
+    setBusy(true);
+    await authClient.signOut();
+    client.clear();
+    window.location.assign("/");
+  }
+
+  const avatar = <span className="grid size-11 shrink-0 place-items-center rounded-full bg-indigo font-display text-lg font-semibold text-paper uppercase">{name[0]}</span>;
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} aria-label="Tu cuenta" className={cn("flex items-center gap-3 text-left transition-colors", compact ? "mx-auto rounded-full" : "w-full rounded-2xl p-1.5 hover:bg-ink/5")}>
+        {avatar}
+        {compact ? null : (
+          <span className="min-w-0 text-sm">
+            <span className="block truncate font-medium">{name}</span>
+            <span className="block truncate text-ink-soft">{me.business?.name}</span>
+          </span>
+        )}
+      </button>
+      <Modal open={open} onOpenChange={setOpen} title="Tu cuenta" desktop="origin" size="slim">
+        <div className="flex items-center gap-3">
+          {avatar}
+          <div className="min-w-0">
+            <p className="truncate font-medium">{name}</p>
+            <p className="truncate text-sm text-ink-soft">{me.user.email}</p>
+          </div>
+        </div>
+        <Button variant="soft" loading={busy} onClick={signOut} className="mt-5 w-full">
+          <Icon icon={Logout03Icon} /> Cerrar sesión
+        </Button>
+      </Modal>
+    </>
+  );
+}
+
+export const PageSkeleton = () => (
+  <div className="grid gap-4 pt-2">
+    <Skeleton className="h-40 rounded-panel" />
+    <Skeleton className="h-72 rounded-panel" />
+  </div>
+);

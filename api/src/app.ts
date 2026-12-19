@@ -9,6 +9,11 @@ import { errorHandler, notFound } from "./lib/http-error.js";
 import { requireSession } from "./middleware/session.js";
 import { receiptsRouter } from "./receipts/router.js";
 import { accountRouter } from "./routes/account.js";
+import { dashboardRouter } from "./routes/dashboard.js";
+import { devicesRouter, phoneRouter } from "./routes/devices.js";
+import { noticesRouter } from "./routes/notices.js";
+import { paymentsRouter } from "./routes/payments.js";
+import { suspiciousRouter } from "./routes/suspicious.js";
 import { whatsappRouter } from "./whatsapp/router.js";
 
 export function createApp() {
@@ -35,8 +40,22 @@ export function createApp() {
 
   app.use("/webhooks", whatsappRouter);
 
+  // Celular Android: vincularse va sin sesión y lo demás con su propio token.
+  app.use("/api/v1", phoneRouter);
+
   // Rutas con sesión: el panel.
-  app.use("/api/v1", requireSession, accountRouter, receiptsRouter, assistantRouter);
+  app.use(
+    "/api/v1",
+    requireSession,
+    accountRouter,
+    dashboardRouter,
+    paymentsRouter,
+    suspiciousRouter,
+    noticesRouter,
+    devicesRouter,
+    receiptsRouter,
+    assistantRouter,
+  );
 
   app.use(() => {
     throw notFound("Esa ruta no existe.");

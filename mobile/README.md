@@ -1,6 +1,6 @@
 # App Android (Nicolás)
 
-Todo lo de esta carpeta es tuyo. La guía completa: [`guias/GUIA-APP.md`](../guias/GUIA-APP.md).
+Todo lo de esta carpeta es tuyo. La guía completa: [`guias/GUIA-APP.md`](../guias/GUIA-APP.md). Cómo se ve, con logo, colores y fondos listos para copiar: [`guias/GUIA-DISENO-APP.md`](../guias/GUIA-DISENO-APP.md).
 
 Para arrancar, desde la raíz del repo (la carpeta ya existe, por eso el punto):
 

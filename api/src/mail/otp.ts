@@ -19,10 +19,10 @@ export async function sendOtpEmail(email: string, otp: string): Promise<void> {
 }
 
 const otpHtml = (otp: string) => `<!doctype html>
-<html lang="es"><body style="margin:0;background:#E9E3DB;padding:32px 16px;font-family:-apple-system,'Segoe UI',Roboto,sans-serif;color:#17151F">
+<html lang="es"><body style="margin:0;background:#F3EFEB;padding:32px 16px;font-family:-apple-system,'Segoe UI',Roboto,sans-serif;color:#1E1E1E">
 <table role="presentation" align="center" width="100%" style="max-width:440px;background:#fff;border-radius:24px"><tr><td style="padding:36px 32px">
 <p style="margin:0;font-size:18px;font-weight:700">${APP_NAME}</p>
 <p style="margin:24px 0 0;font-size:16px;line-height:1.5">Escribe este código para entrar:</p>
-<p style="margin:16px 0;padding:20px;background:#DFFF94;border-radius:16px;font-size:36px;font-weight:700;letter-spacing:10px;text-align:center">${otp}</p>
-<p style="margin:0;font-size:14px;line-height:1.5;color:#5F5A6B">Vence en 10 minutos. Si no lo pediste, ignora este correo.</p>
+<p style="margin:16px 0;padding:20px;background:#E0FF98;border-radius:16px;font-size:36px;font-weight:700;letter-spacing:10px;text-align:center">${otp}</p>
+<p style="margin:0;font-size:14px;line-height:1.5;color:#625E66">Vence en 10 minutos. Si no lo pediste, ignora este correo.</p>
 </td></tr></table></body></html>`;

@@ -47,13 +47,17 @@ web/
     (panel)/avisos/page.tsx
     (panel)/ajustes/page.tsx
     (panel)/laboratorio/page.tsx  solo con NEXT_PUBLIC_DEV_TOOLS=true
-  components/  status-badge.tsx  money.tsx  payment-sheet.tsx  kpi-card.tsx  empty-state.tsx …
-  lib/  api.ts  queries.ts  format.ts  auth-client.ts  config.ts  mock.ts
+  components/ui/       botón, campo, pestañas, insignias, código, bancos, modal/
+  components/panel/    el marco y una vista por pantalla
+  components/publico/  portada, login y registro
+  components/fx/       degradado con grano y textos con desenfoque
+  components/brand/    logo
+  lib/                 api.ts  queries.ts  types.ts  format.ts  auth-client.ts  config.ts
 ```
 
-### Trabajar antes de que exista el API
+### Ver el panel con datos
 
-`lib/mock.ts` devuelve datos con la forma exacta del contrato (`PLAN.md` §7): 30 pagos de hoy con estados mezclados, 4 sospechosos, 15 avisos. Con `NEXT_PUBLIC_USE_MOCKS=true`, `lib/api.ts` responde desde ahí. Así diseñas las pantallas desde las 8:00 y a las 11:00 cambias a datos reales sin tocar componentes.
+Registra un negocio y, dentro de `api/`, corre `npx tsx scripts/sembrar-demo.ts tu@correo.com`. Llena un negocio vacío con un día de ventas inventado. Para avisos sueltos está `/laboratorio`.
 
 ## 4. Mapa de pantallas
 
@@ -267,23 +271,24 @@ Visible solo con `NEXT_PUBLIC_DEV_TOOLS=true`. Un formulario de monto + nombre +
 
 ## 7. Diseño
 
-- Paleta: índigo `#4F3DD6`, lila `#9E93E8`, lima `#DFFF94`, hueso `#E9E3DB` y tinta `#17151F` (ver `web/app/globals.css`, única fuente). El degradado con grano (`components/fx/grainient`) va solo en `/`, `/entrar` y `/bienvenida`. Los colores de estado son los de la tabla y no se usan para nada más.
+- Paleta: índigo `#4F3DD6`, lila `#BFB8FF`, lima `#E0FF98`, hueso `#F3EFEB` y tinta `#1E1E1E` (ver `web/app/globals.css`, única fuente). El degradado con grano (`components/fx/grainient`) va solo en `/`, `/entrar` y `/bienvenida`. Los colores de estado son los de la tabla y no se usan para nada más.
 - Tipografía: Bricolage Grotesque en títulos y Geist en texto y cifras.
-- Tarjetas con borde fino; el fondo de una tarjeta tiene que distinguirse del fondo de la página.
+- Tarjetas blancas y planas sobre el hueso, sin borde.
+- Los detalles abren en `ui/modal`: en computador nacen del botón que los abrió y en celular suben como hoja. En celular la navegación va abajo.
 - Modo oscuro: solo si sobra tiempo.
 - Revisa cada pantalla a 375 px de ancho antes de dar por terminada una tarea.
 
 ## 8. Cronograma (Kevin lleva API y panel)
 
-El API manda: el bot y la app dependen de él. El panel avanza en paralelo con `lib/mock.ts` (los datos de mentira con la forma exacta de `PLAN.md` §7), en otra sesión de tu IA, y tú lo revisas en los huecos.
+El API manda: el bot y la app dependen de él. El panel avanza en paralelo con datos sembrados, en otra sesión de tu IA, y tú lo revisas en los huecos.
 
 | Hora | API (`GUIA-API.md` §11) | Panel |
 | --- | --- | --- |
-| 8:00–8:30 | Esqueleto, esquema, contratos | `create-next-app`, shadcn, rewrite, `lib/mock.ts` |
+| 8:00–8:30 | Esqueleto, esquema, contratos | `create-next-app`, rewrite |
 | 8:30–9:30 | Better Auth + Gmail, `/me`, `/onboarding` | `/` y `/bienvenida` contra el API real (el login es lo primero que se prueba) |
-| 9:30–11:00 | `gmailSync`, IA de avisos | `/inicio` y `/pagos` con mocks (la IA del panel trabaja sola) |
+| 9:30–11:00 | `gmailSync`, IA de avisos | `/inicio` y `/pagos` con datos sembrados (la IA del panel trabaja sola) |
 | 11:00–11:45 | Vinculación del celular e `/ingest/phone` | Tarjeta **Celulares Android** de `/ajustes` (Nicolás la necesita para vincular) |
-| 11:45–13:30 | Cruce, barrido, endpoints del panel, primer despliegue | Quitar los mocks pantalla por pantalla: `/inicio`, `/pagos?detalle=`, `/sospechosos` |
+| 11:45–13:30 | Cruce, barrido, endpoints del panel, primer despliegue | Revisar pantalla por pantalla con datos reales: `/inicio`, `/pagos?detalle=`, `/sospechosos` |
 | 13:30 | **Demo completa** | |
 | 13:30–15:00 | Arreglos | WhatsApp autorizados, `/avisos`, `/ayuda/comprobante`, pulir móvil |
 | 15:00 | Congelado | Capturas para el README |

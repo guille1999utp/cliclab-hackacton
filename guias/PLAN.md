@@ -312,7 +312,6 @@ EXPO_PUBLIC_APP_NAME=SíEntró
 ```
 API_URL=http://localhost:4000
 NEXT_PUBLIC_APP_NAME=SíEntró
-NEXT_PUBLIC_USE_MOCKS=false      # true = panel con datos de mentira, sin API
 NEXT_PUBLIC_DEV_TOOLS=true       # muestra /laboratorio
 NEXT_PUBLIC_BOT_PHONE=           # WhatsApp del bot, 57…
 ```

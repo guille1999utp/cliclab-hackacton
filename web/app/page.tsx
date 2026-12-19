@@ -1,69 +1,73 @@
-import Image from "next/image";
+import { Mail01Icon, SmartPhone01Icon, WhatsappIcon } from "@hugeicons/core-free-icons";
+import Link from "next/link";
+import { Logo } from "@/components/brand/logo";
+import { Backdrop } from "@/components/fx/backdrop";
+import { BlurText } from "@/components/fx/blur-text";
+import { SessionRedirect } from "@/components/publico/session-redirect";
+import { VerdictDemo } from "@/components/publico/verdict-demo";
+import { ButtonLink } from "@/components/ui/button";
+import { Icon } from "@/components/ui/icon";
+import { APP_NAME } from "@/lib/config";
 
-export default function Home() {
+export default function HomePage() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="bg-paper">
+      <SessionRedirect />
+      <section className="relative isolate flex min-h-dvh flex-col overflow-hidden">
+        <Backdrop className="-z-10" />
+        <header className="mx-auto flex h-20 w-full max-w-7xl items-center justify-between px-5 sm:px-8">
+          <Logo animated />
+          <ButtonLink href="/entrar">Entrar</ButtonLink>
+        </header>
+        <div className="mx-auto grid w-full max-w-7xl flex-1 items-center gap-12 px-5 pt-6 pb-16 sm:px-8 lg:grid-cols-[1.15fr_1fr] lg:pb-24">
+          <div className="max-w-2xl">
+            <h1 className="font-display text-[clamp(3.25rem,9vw,7rem)] leading-[0.92] font-bold tracking-[-0.055em]">
+              <BlurText text="¿Sí entró la plata?" />
+            </h1>
+            <p className="mt-6 max-w-md animate-rise text-lg leading-relaxed text-pretty [animation-delay:380ms] sm:text-xl">
+              Tus clientes te muestran el comprobante. Nosotros le preguntamos al banco y te decimos si puedes entregar.
+            </p>
+            <div className="mt-8 animate-rise [animation-delay:500ms]">
+              <ButtonLink href="/entrar" size="lg">
+                Empezar
+              </ButtonLink>
+            </div>
+          </div>
+          <VerdictDemo />
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </section>
+
+      <section className="mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:py-28">
+        <h2 className="max-w-xl font-display text-4xl leading-[1.02] font-bold tracking-[-0.04em] sm:text-5xl">De la foto a la respuesta, sin salir de WhatsApp</h2>
+        <div className="mt-10 grid gap-4 lg:grid-cols-[1.4fr_1fr]">
+          <article className="group flex min-h-72 flex-col justify-between rounded-panel bg-indigo p-7 text-paper sm:p-10 lg:row-span-2">
+            <Icon icon={WhatsappIcon} className="size-12 text-lime" strokeWidth={1.5} />
+            <div>
+              <h3 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">Tu cajero manda la foto</h3>
+              <p className="mt-3 max-w-md text-lg leading-relaxed text-paper/85">Al mismo chat de siempre. No instala nada ni ve tu cuenta del banco: solo recibe el veredicto.</p>
+            </div>
+          </article>
+          <article className="group rounded-panel bg-lime p-7 sm:p-8">
+            <div className="flex gap-3">
+              <Icon icon={Mail01Icon} className="size-8" strokeWidth={1.6} />
+              <Icon icon={SmartPhone01Icon} className="size-8" strokeWidth={1.6} />
+            </div>
+            <h3 className="mt-8 font-display text-2xl font-semibold tracking-tight">Leemos el aviso del banco</h3>
+            <p className="mt-2 leading-relaxed">El correo, el SMS o la notificación que ya te llega cuando te consignan.</p>
+          </article>
+          <article className="rounded-panel bg-card p-7 sm:p-8">
+            <h3 className="font-display text-2xl font-semibold tracking-tight">Si lo mandan dos veces, te avisamos</h3>
+            <p className="mt-2 leading-relaxed text-ink-soft">Un comprobante repetido o de otra cuenta queda señalado, con la hora del pago original.</p>
+          </article>
         </div>
-      </main>
+      </section>
+
+      <footer className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 border-t border-line px-5 py-8 text-sm text-ink-soft sm:px-8">
+        <span>{APP_NAME}, hecho en Colombia.</span>
+        <Link href="/ayuda/comprobante" className="font-medium text-ink underline-offset-4 hover:underline">
+          Cómo mandar un comprobante
+        </Link>
+      </footer>
     </div>
   );
 }

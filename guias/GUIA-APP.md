@@ -43,7 +43,7 @@ No es tuyo:
 | Módulo nativo | módulo local de Expo en Kotlin: `npx create-expo-module@latest --local capture` → `mobile/modules/capture/` |
 | Guardar el token | `expo-secure-store` (copia de JS) + `SharedPreferences` privadas (copia que lee el código nativo con la app cerrada) |
 | Reintentos | WorkManager (`androidx.work:work-runtime-ktx`) dentro del módulo |
-| Estilos | `StyleSheet` o NativeWind, lo que vayas más rápido. Misma paleta y logo que el panel (`GUIA-PANEL.md` §7) |
+| Estilos | `StyleSheet` o NativeWind, lo que vayas más rápido. Paleta, letras, íconos, logo y animaciones: [GUIA-DISENO-APP](GUIA-DISENO-APP.md) |
 | Identificador | `applicationId` / `android.package`: `co.sientro.app`. Nombre visible: el de `APP_NAME` |
 
 **Por qué el envío sale de Kotlin y no de JavaScript:** cuando llega el SMS, la app casi siempre está cerrada y no hay React Native vivo. Android despierta solo al receptor nativo; ese código filtra, arma el cuerpo y hace el `POST`. JavaScript solo configura (guarda token y listas) y muestra el estado.
@@ -155,6 +155,8 @@ Sin login con Google en el celular. El OAuth en una app nativa necesita enlaces 
 **Servidor:** la URL del API va en `EXPO_PUBLIC_API_URL` al compilar. Agrega un ajuste escondido (mantener presionado el logo de `/vincular` 2 s) con un campo **Servidor** para cambiarla sin recompilar, por si la de Railway cambia o hay que usar el túnel. Se guarda junto a la vinculación y el módulo nativo la usa.
 
 ## 8. Pantallas y textos
+
+Cómo se ven y se mueven: [GUIA-DISENO-APP](GUIA-DISENO-APP.md), con lámina y archivos en `guias/marca/`.
 
 Todo en español, tuteando, frases cortas. Montos con formato colombiano (`$45.000`) y horas en Bogotá (`3:41 p. m.`).
 
@@ -326,6 +328,8 @@ El API hace lo demás:
 - deduplica;
 - junta el SMS y la notificación del mismo pago;
 - corre el cruce.
+
+**Ojo al probar:** un SMS que venga de un celular normal (7 dígitos o más) el API lo descarta como «no es de un banco», aunque diga «Nequi: recibiste…». Si no, cualquiera se confirmaría un pago escribiéndose un mensaje. La app lo muestra «Enviado», pero no crea pago. Para probar usa un remitente corto (`adb emu sms send dato-privado …`) o el menú de desarrollo de §8.4.
 
 Para el bot no cambia nada: el aviso entra al mismo camino y sale el «✅ Ya entró».
 

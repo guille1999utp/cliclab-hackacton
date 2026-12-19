@@ -1,8 +1,8 @@
 import { Router } from "express";
 import { z } from "zod";
-import { GMAIL_SCOPE } from "../auth.js";
 import { bankByKey, banks } from "../banks/catalog.js";
 import { prisma } from "../db.js";
+import { isGmailConnected } from "../gmail/client.js";
 import { HttpError, notFound } from "../lib/http-error.js";
 import { normalizePhone } from "../lib/phone.js";
 import { sessionBusiness, sessionUser } from "../middleware/session.js";
@@ -32,15 +32,11 @@ const phoneTaken = () => new HttpError(409, "PHONE_TAKEN", "Ese número ya está
 
 accountRouter.get("/me", async (req, res) => {
   const user = sessionUser(req);
-  const google = await prisma.account.findFirst({
-    where: { userId: user.id, providerId: "google", scope: { contains: GMAIL_SCOPE } },
-    select: { id: true },
-  });
   res.json({
     user,
     business: req.business ?? null,
     gmail: {
-      connected: Boolean(google),
+      connected: await isGmailConnected(user.id),
       email: req.business?.gmailEmail ?? null,
       lastSyncAt: req.business?.gmailLastSyncAt ?? null,
     },
