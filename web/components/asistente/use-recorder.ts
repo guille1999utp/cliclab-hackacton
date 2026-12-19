@@ -5,17 +5,57 @@ import { useCallback, useEffect, useRef, useState } from "react";
 export const MAX_SECONDS = 90;
 const RATE = 16_000;
 
+/** Micrófonos que instalan Teams, Zoom y otros: no captan la voz, pero a veces el navegador los usa por defecto. */
+const VIRTUAL = /virtual|teams|zoom|blackhole|loopback|soundflower|vb-?audio|cable|obs|aggregate|agregado/i;
+const BUILT_IN = /built-?in|macbook|integrad|interno|internal/i;
+const PSEUDO_IDS = ["default", "communications", ""];
+/** Un micrófono encendido siempre deja algo de ruido; por debajo de esto está mudo. */
+const DEAD = 0.0001;
+const DEAD_AFTER_MS = 1200;
+
+const quality = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+
 interface Session {
-  stream: MediaStream;
   context: AudioContext;
   recorder: MediaRecorder;
   chunks: Blob[];
   analyser: AnalyserNode;
-  /** El volumen más alto que se oyó: si es casi cero, el micrófono está mudo. */
+  /** Por aquí pasa el sonido: permite cambiar de micrófono sin cortar la grabación. */
+  input: GainNode;
+  stream: MediaStream;
+  source: MediaStreamAudioSourceNode;
+  /** Los que faltan por probar si este resulta mudo. */
+  spare: MediaDeviceInfo[];
+  since: number;
+  switching: boolean;
+  /** El volumen más alto que se oyó. */
   peak: number;
 }
 
 export type RecorderError = "denied" | "missing" | "busy" | "silent";
+
+const openDevice = (device: MediaDeviceInfo) => navigator.mediaDevices.getUserMedia({ audio: { ...quality, deviceId: { exact: device.deviceId } } });
+const stop = (stream: MediaStream) => stream.getTracks().forEach((track) => track.stop());
+
+/** El micrófono por defecto, salvo que sea uno virtual: ahí se usa el primero de verdad. */
+async function openMic() {
+  const first = await navigator.mediaDevices.getUserMedia({ audio: quality });
+  const track = first.getAudioTracks()[0]!;
+  const real = (await navigator.mediaDevices.enumerateDevices())
+    .filter((d) => d.kind === "audioinput" && !PSEUDO_IDS.includes(d.deviceId) && !VIRTUAL.test(d.label))
+    .sort((a, b) => Number(BUILT_IN.test(b.label)) - Number(BUILT_IN.test(a.label)));
+  if (!VIRTUAL.test(track.label)) {
+    const using = track.getSettings().deviceId;
+    return { stream: first, spare: real.filter((d) => d.deviceId !== using && !track.label.includes(d.label)) };
+  }
+  for (const [i, device] of real.entries()) {
+    const stream = await openDevice(device).catch(() => null);
+    if (!stream) continue;
+    stop(first);
+    return { stream, spare: real.slice(i + 1) };
+  }
+  return { stream: first, spare: [] };
+}
 
 /** Graba del micrófono y entrega un WAV liviano (16 kHz, un canal): así da igual el formato de cada navegador. */
 export function useRecorder() {
@@ -26,7 +66,7 @@ export function useRecorder() {
     const live = session.current;
     session.current = null;
     setRecording(false);
-    live?.stream.getTracks().forEach((track) => track.stop());
+    if (live) stop(live.stream);
     void live?.context.close().catch(() => {});
   }, []);
   // Salir de la página suelta el micrófono.
@@ -38,14 +78,18 @@ export function useRecorder() {
     // El contexto nace con el toque: Safari no deja crearlo después de esperar el permiso.
     const context = new AudioContext();
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      const { stream, spare } = await openMic();
       await context.resume();
       const analyser = context.createAnalyser();
       analyser.fftSize = 1024;
-      analyser.smoothingTimeConstant = 0.4;
-      context.createMediaStreamSource(stream).connect(analyser);
-      const recorder = new MediaRecorder(stream);
-      const live: Session = { stream, context, recorder, chunks: [], analyser, peak: 0 };
+      const input = context.createGain();
+      const output = context.createMediaStreamDestination();
+      input.connect(analyser);
+      input.connect(output);
+      const source = context.createMediaStreamSource(stream);
+      source.connect(input);
+      const recorder = new MediaRecorder(output.stream);
+      const live: Session = { context, recorder, chunks: [], analyser, input, stream, source, spare, since: performance.now(), switching: false, peak: 0 };
       recorder.ondataavailable = (e) => e.data.size && live.chunks.push(e.data);
       recorder.start(250);
       session.current = live;
@@ -66,7 +110,16 @@ export function useRecorder() {
     live.analyser.getFloatTimeDomainData(wave);
     const rms = Math.sqrt(wave.reduce((sum, v) => sum + v * v, 0) / wave.length);
     live.peak = Math.max(live.peak, rms);
-    return Math.min(1, Math.pow(rms * 5.5, 0.75));
+    if (live.peak < DEAD && live.spare.length && !live.switching && performance.now() - live.since > DEAD_AFTER_MS) void nextMic(live, () => session.current === live);
+    // Frente a lo más fuerte que se ha oído: con el micrófono bajito la onda igual se mueve.
+    return Math.min(1, Math.pow(rms / Math.max(0.02, live.peak * 0.85), 0.8));
+  }, []);
+
+  /** El nombre del micrófono si lleva un rato sin oír nada. */
+  const mute = useCallback(() => {
+    const live = session.current;
+    if (!live || live.switching || live.peak >= 0.001 || performance.now() - live.since < DEAD_AFTER_MS * 2) return null;
+    return live.stream.getAudioTracks()[0]?.label.replace(/^(default|predeterminado) - /i, "").replace(/ \([^)]*\)$/, "") || "tu micrófono";
   }, []);
 
   const finish = useCallback(async (): Promise<Blob | "silent"> => {
@@ -78,10 +131,10 @@ export function useRecorder() {
       if (recorder.state === "inactive") done();
       else recorder.stop();
     });
-    live.stream.getTracks().forEach((track) => track.stop());
+    stop(live.stream);
     setRecording(false);
     try {
-      if (live.peak < 0.003) return "silent";
+      if (live.peak < 0.0008) return "silent";
       const audio = await context.decodeAudioData(await new Blob(chunks, { type: recorder.mimeType }).arrayBuffer());
       const offline = new OfflineAudioContext(1, Math.max(1, Math.ceil(audio.duration * RATE)), RATE);
       const source = offline.createBufferSource();
@@ -94,7 +147,24 @@ export function useRecorder() {
     }
   }, [release]);
 
-  return { recording, start, finish, cancel: release, level };
+  return { recording, start, finish, cancel: release, level, mute };
+}
+
+/** Cambia al siguiente micrófono sin cortar la grabación. */
+async function nextMic(live: Session, current: () => boolean) {
+  live.switching = true;
+  const device = live.spare.shift()!;
+  const stream = await openDevice(device).catch(() => null);
+  if (stream && !current()) return stop(stream);
+  if (stream) {
+    live.source.disconnect();
+    stop(live.stream);
+    live.stream = stream;
+    live.source = live.context.createMediaStreamSource(stream);
+    live.source.connect(live.input);
+  }
+  live.since = performance.now();
+  live.switching = false;
 }
 
 function wav(samples: Float32Array): Blob {

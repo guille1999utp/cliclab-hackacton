@@ -20,7 +20,7 @@ const MIC_ERROR: Record<RecorderError, string> = {
   denied: "Dale permiso al micrófono en tu navegador para dictar.",
   missing: "No encontramos un micrófono en este equipo.",
   busy: "Otra app está usando el micrófono. Ciérrala e intenta otra vez.",
-  silent: "No se oyó nada. Revisa qué micrófono tienes elegido.",
+  silent: "No se oyó nada. Sube el volumen de tu micrófono o elige otro en el navegador.",
 };
 
 /** Crece con el texto. Enter envía y Shift+Enter baja de línea; en el celular, Enter baja de línea. */
@@ -115,7 +115,7 @@ export function Composer({ chat, value, onChange, onSend }: { chat: Assistant; v
           </motion.ul>
         ) : null}
       </AnimatePresence>
-      {mic.recording || working ? <VoiceBar level={mic.level} working={working} onCancel={discard} onText={() => void transcribe("text")} onSend={() => void transcribe("send")} /> : null}
+      {mic.recording || working ? <VoiceBar level={mic.level} mute={mic.mute} working={working} onCancel={discard} onText={() => void transcribe("text")} onSend={() => void transcribe("send")} /> : null}
       <div className={cn("flex items-end gap-1.5", (mic.recording || working) && "hidden")}>
         {(Object.keys(ACCEPT) as Source[]).map((source) => (
           <input

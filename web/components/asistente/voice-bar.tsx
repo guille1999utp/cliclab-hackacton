@@ -16,8 +16,9 @@ const EVERY_MS = 70;
  * Reemplaza la caja mientras se graba: a la izquierda se descarta, en el centro va la
  * onda, y a la derecha se pasa a texto o se manda de una vez.
  */
-export function VoiceBar({ level, working, onCancel, onText, onSend }: { level: () => number; working: "text" | "send" | null; onCancel: () => void; onText: () => void; onSend: () => void }) {
+export function VoiceBar({ level, mute, working, onCancel, onText, onSend }: { level: () => number; mute: () => string | null; working: "text" | "send" | null; onCancel: () => void; onText: () => void; onSend: () => void }) {
   const [seconds, setSeconds] = useState(0);
+  const [silent, setSilent] = useState<string | null>(null);
   const actions = useRef({ onCancel, onText, onSend });
   useEffect(() => {
     actions.current = { onCancel, onText, onSend };
@@ -29,6 +30,7 @@ export function VoiceBar({ level, working, onCancel, onText, onSend }: { level: 
     const id = setInterval(() => {
       const now = Math.floor((Date.now() - started) / 1000);
       setSeconds(now);
+      setSilent(mute());
       if (now >= MAX_SECONDS) actions.current.onText();
     }, 250);
     const onKey = (e: KeyboardEvent) => {
@@ -44,7 +46,8 @@ export function VoiceBar({ level, working, onCancel, onText, onSend }: { level: 
       clearInterval(id);
       window.removeEventListener("keydown", onKey);
     };
-  }, [working]);
+  }, [working, mute]);
+  const note = working ? "Pasando a texto…" : silent ? `No te oigo por ${silent}` : null;
 
   return (
     <motion.div role="group" aria-label="Nota de voz" initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }} className="flex items-center gap-1.5">
@@ -52,8 +55,8 @@ export function VoiceBar({ level, working, onCancel, onText, onSend }: { level: 
         <Icon icon={Delete02Icon} />
       </button>
       <div className="relative h-11 min-w-0 flex-1">
-        <Wave level={level} paused={Boolean(working)} />
-        <p role="status" className={cn("absolute inset-0 grid place-items-center transition-opacity duration-300", working ? "animate-shimmer opacity-100" : "opacity-0")}>{working ? "Pasando a texto…" : null}</p>
+        <Wave level={level} paused={Boolean(working)} dim={Boolean(note)} />
+        <p role="status" className={cn("absolute inset-0 flex items-center justify-center px-2 text-center text-sm leading-tight transition-opacity duration-300 sm:text-base", note ? "opacity-100" : "opacity-0", working && "animate-shimmer")}>{note}</p>
       </div>
       <span className="min-w-10 text-center text-sm text-ink-soft tabular-nums">{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}</span>
       <button type="button" disabled={Boolean(working)} onClick={onText} aria-label="Detener y pasar a texto" title="Detener y pasar a texto" className="grid size-11 shrink-0 place-items-center rounded-2xl bg-ink/6 transition-[background-color,transform,opacity] hover:bg-ink/10 active:scale-95 disabled:opacity-35">
@@ -67,7 +70,7 @@ export function VoiceBar({ level, working, onCancel, onText, onSend }: { level: 
 }
 
 /** La voz entra por la derecha y corre hacia la izquierda, donde se desvanece. */
-function Wave({ level, paused }: { level: () => number; paused: boolean }) {
+function Wave({ level, paused, dim }: { level: () => number; paused: boolean; dim: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const el = canvas.current;
@@ -109,5 +112,5 @@ function Wave({ level, paused }: { level: () => number; paused: boolean }) {
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
   }, [level, paused]);
-  return <canvas ref={canvas} aria-hidden className={cn("absolute inset-0 size-full text-indigo transition-opacity duration-300", paused && "opacity-15")} />;
+  return <canvas ref={canvas} aria-hidden className={cn("absolute inset-0 size-full text-indigo transition-opacity duration-300", dim && "opacity-15")} />;
 }
