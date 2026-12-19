@@ -1,0 +1,24 @@
+{
+  "bancos": [
+    {"key": "BANCOLOMBIA", "nombre": "Bancolombia", "color": "#FDDA24"},
+    {"key": "NEQUI", "nombre": "Nequi", "color": "#DA0081"},
+    {"key": "DAVIVIENDA", "nombre": "Davivienda", "color": "#ED1C27"},
+    {"key": "DAVIPLATA", "nombre": "DaviPlata", "color": "#ED1C27"},
+    {"key": "BANCO_CAJA_SOCIAL", "nombre": "Banco Caja Social", "color": "#004E9A"},
+    {"key": "BBVA", "nombre": "BBVA Colombia", "color": "#004481"},
+    {"key": "LULO_BANK", "nombre": "Lulo Bank", "color": "#00E0A1"},
+    {"key": "NU", "nombre": "Nu Colombia", "color": "#820AD1"},
+    {"key": "BANCO_BOGOTA", "nombre": "Banco de Bogotá", "color": "#00579B"},
+    {"key": "BANCO_OCCIDENTE", "nombre": "Banco de Occidente", "color": "#00539B"},
+    {"key": "BANCO_POPULAR", "nombre": "Banco Popular", "color": "#00693E"},
+    {"key": "AV_VILLAS", "nombre": "Banco AV Villas", "color": "#E4002B"},
+    {"key": "BANCO_AGRARIO", "nombre": "Banco Agrario", "color": "#00874E"},
+    {"key": "SCOTIABANK_COLPATRIA", "nombre": "Scotiabank Colpatria", "color": "#EC111A"},
+    {"key": "ITAU", "nombre": "Itaú Colombia", "color": "#EC7000"},
+    {"key": "BANCO_FALABELLA", "nombre": "Banco Falabella", "color": "#009B3A"},
+    {"key": "RAPPI", "nombre": "RappiPay", "color": "#D67200"},
+    {"key": "MOVII", "nombre": "Movii", "color": "#FF5A00"},
+    {"key": "WOMPI", "nombre": "Wompi", "color": "#314B42"},
+    {"key": "BOLD", "nombre": "Bold", "color": "#111111"}
+  ]
+}
