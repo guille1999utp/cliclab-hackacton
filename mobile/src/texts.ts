@@ -94,6 +94,143 @@ export const texts = {
     changeServer: "Cambiar servidor",
     close: "Cerrar",
   },
+  panel: {
+    hello: "Hola",
+    todayIn: "Hoy entró",
+    todayCount: (count: number) =>
+      count === 0 ? "Todavía nada hoy" : count === 1 ? "1 pago hoy" : `${count} pagos hoy`,
+    phoneMissingTitle: "Falta tu celular",
+    phoneMissingBody: "Sin él, la mayoría de pagos no se confirman.",
+    phoneOk: "Este celular está avisando tus pagos",
+    quickTitle: "Accesos rápidos",
+    quickUpload: "Subir comprobante",
+    quickPayments: "Ingresos",
+    quickSuspicious: "Pagos sospechosos",
+    quickConnections: "Conexiones",
+    recentTitle: "Ingresos recientes",
+    seeAll: "Ver todo",
+    noRecent: "Todavía no entra ningún pago hoy.",
+    noName: "Sin nombre",
+    unavailable: "Esto todavía no está disponible desde el celular.",
+    unavailableBody: "Míralo en el panel mientras tanto.",
+    loadFailed: "No pudimos cargar esto.",
+    retry: "Reintentar",
+    back: "Atrás",
+    close: "Cerrar",
+  },
+  payments: {
+    title: "Ingresos",
+    intro: "Cada pago que entró al negocio, con su veredicto.",
+    periodTitle: "Periodo",
+    periods: { today: "Hoy", week: "7 días", month: "30 días", all: "Todos" },
+    filters: {
+      all: "Todos",
+      VERIFIED: "Verificado",
+      PENDING: "Pendiente",
+      UNCONFIRMED: "Sin confirmar",
+      NOT_FOUND: "No confirmado",
+    },
+    empty: "No hay pagos con este filtro.",
+    loadingMore: "Cargando más…",
+  },
+  payment: {
+    phraseVerified: "El banco confirmó que la plata entró.",
+    phraseUnconfirmed: "Tu banco avisó; falta el comprobante o tu confirmación. No entregues todavía.",
+    phrasePending: "Hay comprobante, pero el banco todavía no avisa. No entregues todavía.",
+    phraseNotFound: "No encontramos este pago en los avisos del banco. No entregues.",
+    dataTitle: "Datos del pago",
+    bank: "Banco",
+    destination: "Cuenta de destino",
+    reference: "Referencia",
+    confirmedAt: "Confirmado el",
+    howTitle: "Cómo llegó",
+    bankTold: "Tu banco lo avisó",
+    twoWays: "Tu banco avisó lo mismo por dos lados. Es la confirmación más fuerte.",
+    noNotices: "Tu banco todavía no avisa este pago.",
+    channels: {
+      EMAIL: "Correo del banco",
+      SMS: "SMS del banco",
+      PUSH: "Notificación del banco",
+      SIMULATED: "Aviso de prueba",
+    } as Record<string, string>,
+    confirm: "Confirmar el pago",
+    confirmTitle: "¿Ya sabes de quién es este pago?",
+    confirmBody: "El banco ya avisó que entró. Confírmalo si ya lo cuadraste con el cliente.",
+    confirmBodyNoNotice: "El banco todavía no avisa. Confírmalo solo si ya viste la plata en tu cuenta.",
+    confirmYes: "Sí, ya lo cuadré",
+    confirmCancel: "Cancelar",
+    confirmed: "Listo, quedó verificado.",
+    alreadyVerified: "Ese pago ya estaba verificado.",
+    notFound: "Ese pago no existe.",
+  },
+  upload: {
+    title: "Subir un comprobante",
+    camera: "Tomar una foto",
+    cameraHint: "Apunta al comprobante",
+    gallery: "Elegir de mis fotos",
+    galleryHint: "Una captura que ya tienes",
+    file: "Subir un archivo",
+    fileHint: "PDF o imagen",
+    send: "Subir este comprobante",
+    other: "Elegir otro",
+    cameraDenied: "Sin permiso de cámara. Actívalo en los ajustes del celular.",
+    galleryDenied: "Sin permiso para ver tus fotos.",
+    pdfPreview: "Archivo PDF",
+    preparing: "Preparando tu comprobante…",
+    preparingHint: "Leemos el comprobante y lo cruzamos con los avisos de tu banco.",
+    failed: "No pudimos subir el comprobante.",
+    tryAgain: "Intentar otra vez",
+    amountLabel: "Valor del comprobante",
+    date: "Fecha",
+    payer: "Quién pagó",
+    understood: "Entendido",
+    seeDetail: "Ver el detalle",
+    results: {
+      VERIFIED: { title: "¡Sí entró!", body: "Tu banco ya avisó este pago. Puedes entregar." },
+      PENDING: {
+        title: "Aún sin confirmar",
+        body: "Tu banco todavía no avisa este pago. Espera el «Verificado» antes de entregar. Cuando llegue el aviso, lo verificamos solos.",
+      },
+      NOT_FOUND: { title: "No lo encontramos", body: "Tu banco no ha avisado un pago así. No entregues hasta revisarlo." },
+      SUSPICIOUS: { title: "Ojo con este comprobante", body: "Algo no cuadra: puede estar repetido, editado o ir a otra cuenta. No entregues." },
+    },
+  },
+  connections: {
+    title: "Conexiones",
+    intro: "Así se entera SíEntró de tus pagos.",
+    phoneTitle: "Este celular",
+    phoneBody: "Los avisos que tu banco te manda al celular.",
+    phoneOk: "Activo",
+    phoneMissing: "Falta un permiso",
+    gmailTitle: "Correos del banco",
+    gmailBody: "Los correos que tu banco te manda cuando entra plata.",
+    gmailOn: "Conectado",
+    gmailOff: "Sin conectar",
+    banksTitle: "Mis bancos",
+    banksNone: "Ninguno",
+    banksCount: (count: number) => (count === 1 ? "1 banco" : `${count} bancos`),
+    banksBody: (names: string[]) =>
+      names.length === 0
+        ? "Agrega tus cuentas desde el panel."
+        : names.length <= 2
+          ? names.join(" y ")
+          : `${names.slice(0, 2).join(", ")} y ${names.length - 2} más`,
+    devicesTitle: "Celulares",
+    devicesBody: "Los celulares que le avisan a tu negocio.",
+    devicesCount: (count: number) => (count === 0 ? "Ninguno" : count === 1 ? "1 celular" : `${count} celulares`),
+    unknown: "Sin datos",
+  },
+  suspicious: {
+    title: "Pagos sospechosos",
+    intro: "Comprobantes que no cuadran. Revísalos antes de entregar.",
+    empty: "No hay pagos sospechosos. Bien.",
+    kinds: {
+      DUPLICATE: "Comprobante repetido",
+      NOT_FOUND: "El banco no lo avisó",
+      TAMPERED: "Posible edición",
+      WRONG_DESTINATION: "Otra cuenta",
+    } as Record<string, string>,
+  },
 } as const;
 
 export const noticeStatusLabel = (
@@ -118,4 +255,13 @@ export const noticeStatusLabel = (
     default:
       return null;
   }
+};
+
+export const paymentStatusLabel = (
+  status: string,
+  origin: string,
+): { label: string; tone: "green" | "amber" | "gray" | "red" } => {
+  if (status === "PENDING") return { label: origin === "BANK" ? "Sin confirmar" : "Pendiente", tone: "amber" };
+  if (status === "NOT_FOUND") return { label: "No confirmado", tone: "gray" };
+  return noticeStatusLabel(status, origin) ?? { label: status, tone: "gray" };
 };

@@ -4,10 +4,17 @@ Convierte el celular del negocio en un sensor: lee las notificaciones de las app
 
 ## Qué hay
 
-- `app/`: pantallas (`/vincular`, `/permisos`, `/inicio`) con expo-router.
+- `app/`: pantallas con expo-router:
+  - `/vincular`, `/permisos`.
+  - `/inicio`: lo que entró hoy, aviso si falta un permiso, accesos rápidos e ingresos recientes.
+  - `/ingresos`: lista paginada con periodo (Hoy, 7 días, 30 días, Todos) y filtro por estado.
+  - `/pago/[id]`: detalle, datos del pago, por dónde avisó el banco y «Confirmar el pago».
+  - `/comprobante`: sube el comprobante elegido en la hoja «Subir un comprobante» (cámara, fotos o archivo) y muestra el veredicto.
+  - `/conexiones`, `/este-celular` (probar conexión, actividad, abrir panel, desvincular, versión) y `/sospechosos`.
+- `src/panel-api.ts`: rutas del panel con el token del celular. Un 401/403 ahí no desvincula: muestra «Esto todavía no está disponible desde el celular.».
 - `src/`: API, vinculación (secure-store), envoltorio del módulo nativo (`capture.ts`), catálogo de bancos.
 - `modules/capture/`: módulo nativo en Kotlin (receptor de SMS, lector de notificaciones, envío con cola de WorkManager).
-- `scripts/mock-api.mjs`: servidor de mentira en el puerto 4100 (código de vinculación `000000`).
+- `scripts/mock-api.mjs`: servidor de mentira en el puerto 4100 (código de vinculación `000000`). Sirve también tablero, pagos, aprobar, cuentas, celulares, sospechosos y `POST /api/v1/receipts`; `POST /__panel {"open":false}` simula que el API todavía no abre esas rutas al celular.
 - `scripts/e2e-android.sh`: pruebas de punta a punta contra el servidor de mentira.
 
 ## Correr

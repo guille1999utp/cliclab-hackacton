@@ -1,5 +1,15 @@
-import type { ReactNode } from "react";
-import { Image, KeyboardAvoidingView, ScrollView, StyleSheet, View, type ImageSourcePropType } from "react-native";
+import type { ReactElement, ReactNode } from "react";
+import {
+  Image,
+  KeyboardAvoidingView,
+  ScrollView,
+  StyleSheet,
+  View,
+  type ImageSourcePropType,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  type RefreshControlProps,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { color, espacio } from "../tema";
@@ -9,16 +19,25 @@ type ScreenProps = {
   background?: ImageSourcePropType;
   footer?: ReactNode;
   gap?: number;
+  refreshControl?: ReactElement<RefreshControlProps>;
+  onScroll?: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
 };
 
-export function Screen({ children, background, footer, gap = espacio.base }: ScreenProps) {
+export function Screen({ children, background, footer, gap = espacio.base, refreshControl, onScroll }: ScreenProps) {
   const insets = useSafeAreaInsets();
   return (
     <View style={styles.root}>
       {background !== undefined ? <Image source={background} style={styles.background} resizeMode="cover" /> : null}
       <View style={[styles.flex, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
         <KeyboardAvoidingView style={styles.flex} behavior="padding">
-          <ScrollView style={styles.flex} contentContainerStyle={[styles.content, { gap }]} keyboardShouldPersistTaps="handled">
+          <ScrollView
+            style={styles.flex}
+            contentContainerStyle={[styles.content, { gap }]}
+            keyboardShouldPersistTaps="handled"
+            refreshControl={refreshControl}
+            onScroll={onScroll}
+            scrollEventThrottle={200}
+          >
             {children}
           </ScrollView>
           {footer !== undefined ? <View style={styles.footer}>{footer}</View> : null}

@@ -98,6 +98,202 @@ const isValidIngest = (body) =>
   (body.app === undefined || typeof body.app === "string") &&
   (body.receivedAt === undefined || (typeof body.receivedAt === "string" && !Number.isNaN(Date.parse(body.receivedAt))));
 
+
+const HOUR = 60 * 60 * 1000;
+const BOGOTA_MS = 5 * HOUR;
+const bogotaDay = (date) => new Date(date.getTime() - BOGOTA_MS).toISOString().slice(0, 10);
+const dayStart = (day) => new Date(`${day}T05:00:00.000Z`);
+
+const SEED = [
+  ["VERIFIED", "BANK", 125930, 0.5, "Tienda Olymar", "Bancolombia", "M0831", ["EMAIL", "SMS"]],
+  ["PENDING", "BANK", 32000, 1.2, "Christian David Álvarez", "Nequi", null, ["PUSH"]],
+  ["VERIFIED", "WHATSAPP", 69930, 2, null, "Daviplata", "D77120", ["PUSH"]],
+  ["PENDING", "WHATSAPP", 18500, 2.6, "Laura Gómez", "Nequi", "N2219", []],
+  ["NOT_FOUND", "WHATSAPP", 250000, 3.4, "Pedro Ruiz", "Bancolombia", "B99812", []],
+  ["VERIFIED", "BANK", 99900, 26, "Olímpica Salud", "Bancolombia", "B11902", ["EMAIL"]],
+  ["PENDING", "BANK", 45000, 30, null, "Davivienda", null, ["SMS"]],
+  ["VERIFIED", "WHATSAPP", 1250000, 50, "María Fernanda Gómez", "Bancolombia", "B55120", ["EMAIL", "PUSH"]],
+  ["VERIFIED", "BANK", 15000, 75, "Eds El Vencedor", "Nequi", "N7781", ["PUSH"]],
+  ["NOT_FOUND", "WHATSAPP", 80000, 100, null, "Nequi", "N0001", []],
+  ["VERIFIED", "BANK", 230000, 160, "Juan Felipe Vargas", "BBVA", "V3321", ["EMAIL"]],
+  ["PENDING", "WHATSAPP", 60000, 200, "Ana María Rojas", "Daviplata", "D1200", []],
+  ["VERIFIED", "BANK", 42000, 300, "Supermercado La 14", "Bancolombia", "B4410", ["SMS"]],
+  ["VERIFIED", "BANK", 7000, 420, null, "Nequi", "N9911", ["PUSH"]],
+  ["PENDING", "BANK", 310000, 500, "Carlos Pérez", "Bancolombia", null, ["EMAIL"]],
+  ["VERIFIED", "WHATSAPP", 54000, 650, "Panadería San Jorge", "Davivienda", "DV221", ["SMS", "EMAIL"]],
+  ["VERIFIED", "BANK", 95000, 900, "Lucía Martínez", "Nequi", "N3001", ["PUSH"]],
+  ["NOT_FOUND", "WHATSAPP", 120000, 1200, "Andrés Torres", "Bancolombia", "B0007", []],
+];
+
+const makePayments = () => {
+  const now = Date.now();
+  return SEED.map(([status, origin, amount, hoursAgo, payerName, bankLabel, reference, channels], index) => {
+    const occurredAt = new Date(now - hoursAgo * HOUR).toISOString();
+    return {
+      id: `pay_${String(index + 1).padStart(3, "0")}`,
+      status,
+      origin,
+      amount,
+      occurredAt,
+      payerName,
+      reference,
+      bankLabel,
+      accountLabel: bankLabel === "Nequi" || bankLabel === "Daviplata" ? bankLabel : "Ahorros",
+      destinationLast4: index % 2 === 0 ? "3679" : "1234",
+      reportedByPhone: null,
+      reportedByName: null,
+      verifiedAt: status === "VERIFIED" ? occurredAt : null,
+      createdAt: occurredAt,
+      receiptUrl: null,
+      notices: channels.map((channel, n) => ({
+        id: `ntc_${index + 1}_${n}`,
+        channel,
+        bankKey: null,
+        bankLabel,
+        isIncome: true,
+        kind: "INCOME",
+        amount,
+        occurredAt,
+        receivedAt: new Date(Date.parse(occurredAt) + (n + 1) * 20_000).toISOString(),
+        payerName,
+        reference,
+        status: "MATCHED",
+        paymentId: `pay_${String(index + 1).padStart(3, "0")}`,
+        paymentStatus: status,
+      })),
+    };
+  });
+};
+
+const panel = { payments: makePayments(), receipts: 0, open: true };
+
+const SUSPICIOUS = () => [
+  { id: "sus_1", kind: "DUPLICATE", status: "OPEN", amount: 125930, payerName: "Tienda Olymar", reference: "M0831", bankLabel: "Bancolombia", occurredAt: panel.payments[0].occurredAt, attemptedAt: new Date().toISOString(), paymentId: "pay_001" },
+  { id: "sus_2", kind: "TAMPERED", status: "OPEN", amount: 250000, payerName: "Pedro Ruiz", reference: "B99812", bankLabel: "Bancolombia", occurredAt: panel.payments[4].occurredAt, attemptedAt: new Date(Date.now() - HOUR).toISOString(), paymentId: "pay_005" },
+];
+
+const toPublic = ({ notices: _notices, ...payment }) => payment;
+
+const matchesStatus = (payment, status) => {
+  if (!status) return true;
+  if (status === "PENDING") return payment.status === "PENDING" && payment.origin !== "BANK";
+  if (status === "UNCONFIRMED") return payment.status === "PENDING" && payment.origin === "BANK";
+  return payment.status === status;
+};
+
+const panelGuard = (req, res) => {
+  if (panel.open && isAuthorized(req)) return true;
+  error(res, 401, "UNAUTHORIZED", "Inicia sesión.");
+  return false;
+};
+
+const panelRoutes = (req, res, method, path, query) => {
+  if (method === "GET" && path === "/api/v1/dashboard") {
+    if (!panelGuard(req, res)) return true;
+    const today = bogotaDay(new Date());
+    const todays = panel.payments.filter((p) => bogotaDay(new Date(p.occurredAt)) === today);
+    const verified = todays.filter((p) => p.status === "VERIFIED");
+    send(res, 200, {
+      date: today,
+      totals: { received: verified.reduce((sum, p) => sum + p.amount, 0), count: todays.length },
+      kpis: {
+        verified: verified.length,
+        pending: todays.filter((p) => matchesStatus(p, "PENDING")).length,
+        unconfirmed: todays.filter((p) => matchesStatus(p, "UNCONFIRMED")).length,
+        suspicious: SUSPICIOUS().length,
+      },
+      recent: todays.slice(0, 10).map(toPublic),
+      gmail: { connected: true, lastSyncAt: new Date().toISOString(), lastNoticeAt: panel.payments[0].occurredAt },
+      phones: { count: state.paired ? 1 : 0, lastEventAt: state.lastNotice?.receivedAt ?? null },
+    });
+    return true;
+  }
+  if (method === "GET" && path === "/api/v1/payments") {
+    if (!panelGuard(req, res)) return true;
+    const page = Math.max(1, Number(query.get("page") ?? 1) || 1);
+    const pageSize = Math.min(50, Math.max(1, Number(query.get("pageSize") ?? 12) || 12));
+    const from = query.get("from");
+    const to = query.get("to");
+    const filtered = panel.payments
+      .filter((p) => matchesStatus(p, query.get("status")))
+      .filter((p) => !from || new Date(p.occurredAt) >= dayStart(from))
+      .filter((p) => !to || new Date(p.occurredAt) < new Date(dayStart(to).getTime() + 24 * HOUR))
+      .sort((a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt));
+    send(res, 200, {
+      data: filtered.slice((page - 1) * pageSize, page * pageSize).map(toPublic),
+      page,
+      pageSize,
+      total: filtered.length,
+      totals: { count: filtered.length, amount: filtered.reduce((sum, p) => sum + p.amount, 0) },
+    });
+    return true;
+  }
+  const detail = /^\/api\/v1\/payments\/([^/]+)(\/approve)?$/.exec(path);
+  if (detail) {
+    if (!panelGuard(req, res)) return true;
+    const payment = panel.payments.find((p) => p.id === decodeURIComponent(detail[1]));
+    if (!payment) return error(res, 404, "NOT_FOUND", "Ese pago no existe."), true;
+    if (method === "GET" && !detail[2]) {
+      send(res, 200, { ...payment, suspicious: SUSPICIOUS().filter((s) => s.paymentId === payment.id) });
+      return true;
+    }
+    if (method === "POST" && detail[2]) {
+      if (payment.status === "VERIFIED") return error(res, 409, "ALREADY_VERIFIED", "Ese pago ya estaba verificado."), true;
+      payment.status = "VERIFIED";
+      payment.verifiedAt = new Date().toISOString();
+      console.log(`[approve] ${payment.id}`);
+      send(res, 200, toPublic(payment));
+      return true;
+    }
+  }
+  if (method === "GET" && path === "/api/v1/accounts") {
+    if (!panelGuard(req, res)) return true;
+    send(res, 200, [
+      { id: "acc_1", bankKey: "BANCOLOMBIA", last4: "3679", label: null },
+      { id: "acc_2", bankKey: "NEQUI", last4: null, label: null },
+      { id: "acc_3", bankKey: "DAVIPLATA", last4: null, label: null },
+    ]);
+    return true;
+  }
+  if (method === "GET" && path === "/api/v1/devices") {
+    if (!panelGuard(req, res)) return true;
+    send(res, 200, state.device ? [{ id: state.device.id, name: state.device.name, createdAt: state.device.pairedAt, lastEventAt: null, lastTestAt: null }] : []);
+    return true;
+  }
+  if (method === "GET" && path === "/api/v1/suspicious") {
+    if (!panelGuard(req, res)) return true;
+    const data = SUSPICIOUS();
+    send(res, 200, { data, total: data.length, totals: { count: data.length } });
+    return true;
+  }
+  if (method === "POST" && path === "/api/v1/receipts") {
+    if (!panelGuard(req, res)) return true;
+    let size = 0;
+    req.on("data", (chunk) => {
+      size += chunk.length;
+    });
+    req.on("end", () => {
+      panel.receipts += 1;
+      const id = `pay_r${panel.receipts}`;
+      const occurredAt = new Date().toISOString();
+      panel.payments.unshift({
+        id, status: "PENDING", origin: "WHATSAPP", amount: 100, occurredAt, payerName: "Kev** Jul*** Ace****",
+        reference: "M08315252", bankLabel: "Nequi", accountLabel: "Nequi", destinationLast4: "6546",
+        reportedByPhone: null, reportedByName: null, verifiedAt: null, createdAt: occurredAt, receiptUrl: null, notices: [],
+      });
+      console.log(`[receipts] comprobante recibido (${size} bytes)`);
+      setTimeout(() => {
+        send(res, 200, {
+          status: "PENDING", paymentId: id, amount: 100, occurredAt, payerName: "Kev** Jul*** Ace****",
+          reference: "M08315252", destination: "@Davi3226340546", message: null,
+        });
+      }, 1500);
+    });
+    return true;
+  }
+  return false;
+};
+
 const routes = {
   "POST /api/v1/devices/pair": async (req, res) => {
     const body = await readJson(req);
@@ -184,6 +380,13 @@ const routes = {
     send(res, 200, { status });
   },
 
+  "POST /__panel": async (req, res) => {
+    const body = await readJson(req);
+    panel.open = body?.open !== false;
+    console.log(`[panel] rutas del panel ${panel.open ? "abiertas" : "cerradas"} para el celular`);
+    send(res, 200, { open: panel.open });
+  },
+
   "POST /__unpair": async (_req, res) => {
     state.paired = false;
     state.device = null;
@@ -197,15 +400,20 @@ const routes = {
     state.ingestStatus = 200;
     state.received = [];
     state.lastNotice = null;
+    panel.payments = makePayments();
+    panel.receipts = 0;
+    panel.open = true;
     send(res, 204);
   },
 };
 
 const server = createServer(async (req, res) => {
-  const path = (req.url ?? "/").split("?")[0];
+  const url = new URL(req.url ?? "/", "http://localhost");
+  const path = url.pathname;
   const handler = routes[`${req.method} ${path}`];
   try {
     if (handler) return await handler(req, res);
+    if (panelRoutes(req, res, req.method, path, url.searchParams)) return;
     error(res, 404, "NOT_FOUND", "Ruta no encontrada.");
   } catch (cause) {
     console.error(`[error] ${cause instanceof Error ? cause.name : "Error"}`);

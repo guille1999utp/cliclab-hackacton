@@ -76,3 +76,17 @@ export const extractAmount = (text: string): number | null => {
   const digits = match[1];
   return digits === undefined ? null : normalizeAmount(digits);
 };
+
+export const formatBogotaLong = (value: string | number | null | undefined): string => {
+  const date = toDate(value);
+  if (date === null) return "";
+  const bogota = new Date(date.getTime() - BOGOTA_OFFSET_MS);
+  return `${bogota.getUTCDate()} de ${MONTHS[bogota.getUTCMonth()] ?? ""}. de ${bogota.getUTCFullYear()}, ${formatBogotaTime(date)}`;
+};
+
+export const bogotaDaysAgo = (days: number, now: Date = new Date()): string => {
+  const bogota = new Date(now.getTime() - BOGOTA_OFFSET_MS - days * 24 * 60 * 60 * 1000);
+  const month = String(bogota.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(bogota.getUTCDate()).padStart(2, "0");
+  return `${bogota.getUTCFullYear()}-${month}-${day}`;
+};
