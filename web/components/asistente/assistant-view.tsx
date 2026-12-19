@@ -1,6 +1,6 @@
 "use client";
 
-import { AiChat02Icon, Alert02Icon, ArrowDown02Icon, ChartColumnIcon, MessageMultiple01Icon, MoneyReceive02Icon, PencilEdit02Icon, TableIcon } from "@hugeicons/core-free-icons";
+import { AiChat02Icon, ArrowDown02Icon, MessageMultiple01Icon, PencilEdit02Icon } from "@hugeicons/core-free-icons";
 import type { UIMessage } from "ai";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
@@ -18,6 +18,7 @@ import { cn } from "@/lib/cn";
 import { useUrlState } from "@/lib/hooks";
 import { ChatList } from "./chat-list";
 import { Composer } from "./composer";
+import { IdeaCarousel } from "./idea-carousel";
 import { Thread } from "./thread";
 import { useAssistant, useStickToEnd } from "./use-assistant";
 
@@ -81,13 +82,6 @@ function Saved({ id, onNew }: { id: string; onNew: () => void }) {
   );
 }
 
-const IDEAS = [
-  { icon: MoneyReceive02Icon, short: "¿Cómo voy hoy?", text: "¿Cuánto he vendido hoy y cómo voy frente a ayer?" },
-  { icon: ChartColumnIcon, short: "Gráfica de la semana", text: "Muéstrame una gráfica de lo que entró cada día en los últimos 7 días" },
-  { icon: Alert02Icon, short: "¿Qué no ha entrado?", text: "¿Qué pagos de hoy no han entrado y cuántos sospechosos tengo?" },
-  { icon: TableIcon, short: "Excel del mes", text: "Hazme una hoja con los pagos de este mes" },
-];
-
 function Conversation({ id, initial, rated, onStart }: { id: string; initial: UIMessage[]; rated: Record<string, boolean>; onStart: () => void }) {
   const chat = useAssistant({ id, initial, rated, onStart });
   const [text, setText] = useState("");
@@ -127,13 +121,9 @@ function Conversation({ id, initial, rated, onStart }: { id: string; initial: UI
       <motion.div layout="position" layoutDependency={empty} transition={{ duration: 0.55, ease: EXPO }} className={cn("mx-auto w-full max-w-3xl shrink-0 pb-2", empty && "flex flex-col-reverse gap-3 lg:flex-col lg:gap-4")}>
         <Composer chat={chat} value={text} onChange={setText} onSend={(value) => void send(value)} />
         {empty ? (
-          <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:justify-center lg:px-0">
-            {IDEAS.map((idea, i) => (
-              <motion.li key={idea.short} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.15 + i * 0.05, ease: EXPO }} className="shrink-0">
-                <Button variant="soft" disabled={chat.busy} onClick={() => void send(idea.text)} className="px-4"><Icon icon={idea.icon} className="size-4.5" /> {idea.short}</Button>
-              </motion.li>
-            ))}
-          </ul>
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.15, ease: EXPO }}>
+            <IdeaCarousel disabled={chat.busy} onPick={(idea) => void send(idea)} />
+          </motion.div>
         ) : null}
       </motion.div>
       <AnimatePresence>{drop ? <DropStage key="soltar" state={drop} x={x} y={y} onDone={clear} /> : null}</AnimatePresence>
