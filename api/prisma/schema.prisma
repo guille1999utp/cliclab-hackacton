@@ -101,6 +101,7 @@ model Business {
   pairingCodes PairingCode[]
   payments     Payment[]
   suspicious   SuspiciousAttempt[]
+  chats        AssistantChat[]
 }
 
 model ReceivingAccount {
@@ -314,4 +315,41 @@ model SuspiciousAttempt {
   @@index([businessId, status, attemptedAt(sort: Desc)])
   @@index([paymentId])
   @@index([originalPaymentId])
+}
+
+// ─── Asistente ──────────────────────────────────────────────
+
+enum AssistantRole {
+  USER
+  ASSISTANT
+}
+
+model AssistantChat {
+  /// Lo pone el navegador (UUID) para poder abrir el chat antes de la primera respuesta.
+  id            String   @id
+  businessId    String
+  business      Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  title         String
+  createdAt     DateTime @default(now())
+  lastMessageAt DateTime @default(now())
+
+  messages AssistantMessage[]
+
+  @@index([businessId, lastMessageAt(sort: Desc)])
+}
+
+model AssistantMessage {
+  id           String        @id
+  chatId       String
+  chat         AssistantChat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  role         AssistantRole
+  /// Las partes del mensaje tal como las pinta el chat: texto, consultas y tarjetas.
+  parts        Json
+  /// true = le sirvió, false = no le sirvió.
+  helpful      Boolean?
+  inputTokens  Int           @default(0)
+  outputTokens Int           @default(0)
+  createdAt    DateTime      @default(now())
+
+  @@index([chatId, createdAt])
 }
