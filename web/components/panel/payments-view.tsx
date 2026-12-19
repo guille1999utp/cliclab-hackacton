@@ -73,14 +73,19 @@ export function PaymentsView() {
 }
 
 function Summary({ totals, stale }: { totals: PaymentPage["totals"]; stale: boolean }) {
+  const waiting = totals.count - totals.received;
+  // Si el filtro solo deja pagos que no han entrado, se dice cuánto suman y que no entraron.
+  const outside = !totals.received && waiting > 0;
+  const amount = outside ? totals.byStatus.PENDING.amount + totals.byStatus.NOT_FOUND.amount : totals.amount;
   const parts = (Object.keys(BAR) as PaymentFilter[]).map((key) => ({ key, amount: totals.byStatus[key]?.amount ?? 0 })).filter((p) => p.amount > 0);
   return (
     <div data-tour="resumen" className={cn("px-4 pt-1 pb-5 transition-opacity duration-300 sm:px-6 sm:pt-5", stale && "opacity-50")}>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <p>
-          <CountUp value={totals.amount} money className="block font-display text-3xl leading-none font-bold tracking-[-0.04em]" />
+          <CountUp value={amount} money className="block font-display text-3xl leading-none font-bold tracking-[-0.04em]" />
           <span className="mt-1.5 block text-sm text-ink-soft tabular-nums">
-            {totals.count} {totals.count === 1 ? "pago" : "pagos"}
+            {outside ? `${waiting} ${waiting === 1 ? "pago que no ha entrado" : "pagos que no han entrado"}` : `${totals.received} ${totals.received === 1 ? "pago que sí entró" : "pagos que sí entraron"}`}
+            {!outside && waiting ? `, ${waiting} sin sumar` : ""}
           </span>
         </p>
         <StatusGuide of="payments" />

@@ -42,20 +42,23 @@ dashboardRouter.get("/dashboard", async (req, res) => {
 
   const sum = (key: "count" | "amount", match: (row: HourRow) => boolean) => addMoney(rows.filter(match).map((row) => row[key]));
   const verified = (r: HourRow) => r.status === "VERIFIED";
-  const pending = (r: HourRow) => r.status === "PENDING";
+  const unconfirmed = (r: HourRow) => r.status === "PENDING" && r.origin === "BANK";
+  const pending = (r: HourRow) => r.status === "PENDING" && r.origin !== "BANK";
+  // Si el banco avisó, la plata entró, aunque falte el comprobante.
+  const received = (r: HourRow) => verified(r) || unconfirmed(r);
 
   res.json({
     date,
-    totals: { received: sum("amount", verified), count: sum("count", () => true) },
+    totals: { received: sum("amount", received), count: sum("count", () => true) },
     kpis: {
       verified: sum("count", verified),
-      pending: sum("count", (r) => pending(r) && r.origin !== "BANK"),
-      unconfirmed: sum("count", (r) => pending(r) && r.origin === "BANK"),
+      pending: sum("count", pending),
+      unconfirmed: sum("count", unconfirmed),
       suspicious,
     },
     byHour: Array.from({ length: 24 }, (_, hour) => ({
       hour,
-      verified: sum("amount", (r) => r.hour === hour && verified(r)),
+      verified: sum("amount", (r) => r.hour === hour && received(r)),
       pending: sum("amount", (r) => r.hour === hour && pending(r)),
     })),
     recent: recent.map(toPayment),

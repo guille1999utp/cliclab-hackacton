@@ -139,6 +139,7 @@ export interface Dashboard {
   date: string;
   totals: { received: number; count: number };
   kpis: { verified: number; pending: number; unconfirmed: number; suspicious: number };
+  /** `verified` es todo lo que entró por el banco, con o sin comprobante. */
   byHour: { hour: number; verified: number; pending: number }[];
   recent: Payment[];
   gmail: { connected: boolean; lastSyncAt: string | null; lastNoticeAt: string | null };
@@ -155,7 +156,8 @@ export interface PaymentPage {
   page: number;
   pageSize: number;
   total: number;
-  totals: Bucket & { byStatus: Record<PaymentFilter, Bucket> };
+  /** `amount` y `received` son solo lo que entró por el banco; `count` es toda la lista. */
+  totals: Bucket & { received: number; byStatus: Record<PaymentFilter, Bucket> };
 }
 
 export interface SuspiciousPage {

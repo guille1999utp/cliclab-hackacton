@@ -26,6 +26,9 @@ const WHERE_STATUS: Record<Status, Prisma.PaymentWhereInput> = {
   NOT_FOUND: { status: "NOT_FOUND" },
 };
 
+/** La plata que entró: la confirmada y la que avisó el banco aunque falte el comprobante. */
+const RECEIVED = ["VERIFIED", "UNCONFIRMED"] as const satisfies readonly Status[];
+
 const pesos = z.coerce.number("El monto va en números.").int("El monto va sin centavos.").min(0, "El monto no puede ser negativo.").max(1e12 - 1, "Ese monto es muy grande.");
 
 const listQuery = z.object({
@@ -80,7 +83,8 @@ paymentsRouter.get("/payments", async (req, res) => {
   }
   const buckets = Object.values(byStatus);
   const count = buckets.reduce((total, b) => total + b.count, 0);
-  const totals = { count, amount: addMoney(buckets.map((b) => b.amount)), byStatus };
+  // Lo que suma es la plata que de verdad entró. Lo que el banco no ha confirmado va aparte, en `byStatus`.
+  const totals = { count, amount: addMoney(RECEIVED.map((s) => byStatus[s].amount)), received: RECEIVED.reduce((total, s) => total + byStatus[s].count, 0), byStatus };
   res.json({ data: data.map(toPayment), page: query.page, pageSize: query.pageSize, total: count, totals });
 });
 

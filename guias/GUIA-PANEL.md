@@ -123,7 +123,7 @@ Datos: `GET /dashboard?date=<hoy>` cada 5 s.
 
 | Tarjeta | Valor | Abajo | Clic |
 | --- | --- | --- | --- |
-| Entró hoy | `totals.received` en grande | «{kpis.verified} pagos verificados» | `/pagos?estado=VERIFIED` |
+| Entró hoy | `totals.received` en grande (verificados y sin comprobante) | «{n} pagos que sí entraron» | `/pagos` de hoy |
 | Esperando al banco | `kpis.pending` | «Comprobantes sin aviso todavía» | `/pagos?estado=PENDING` |
 | Sin comprobante | `kpis.unconfirmed` | «El banco avisó; nadie mandó la foto» | `/pagos?estado=UNCONFIRMED` |
 | Ojo con estos | `kpis.suspicious` en rojo si es > 0 | «Duplicados y no encontrados» | `/sospechosos` |
