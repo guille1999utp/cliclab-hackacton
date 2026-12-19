@@ -49,7 +49,7 @@ export function Toaster() {
             animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
             exit={{ opacity: 0, y: -12, filter: "blur(8px)" }}
             transition={{ type: "spring", stiffness: 380, damping: 32 }}
-            className="flex max-w-md items-center gap-3 rounded-2xl bg-ink py-3 pr-5 pl-4 text-sm text-paper shadow-raised"
+            className="flex max-w-md items-center gap-3 rounded-2xl bg-ink py-3 pr-5 pl-4 text-sm text-white shadow-raised"
           >
             <Icon icon={t.tone === "ok" ? CheckmarkCircle02Icon : Alert02Icon} draw className={cn(t.tone === "ok" ? "text-lime" : "text-peach")} />
             {t.text}

@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { cn } from "@/lib/cn";
 
 export const inputClass =
-  "w-full rounded-field bg-card text-ink ring-1 ring-line transition-shadow outline-none placeholder:text-ink-faint focus-visible:ring-2 focus-visible:ring-indigo focus-visible:outline-none aria-invalid:ring-2 aria-invalid:ring-danger";
+  "w-full rounded-field bg-(--field-fill) text-ink ring-1 ring-(--field-line) transition-shadow outline-none placeholder:text-ink-soft focus-visible:ring-2 focus-visible:ring-indigo focus-visible:outline-none aria-invalid:ring-2 aria-invalid:ring-danger";
 
 interface FieldProps extends Omit<ComponentProps<"input">, "size" | "prefix"> {
   label: string;

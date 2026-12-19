@@ -34,14 +34,17 @@ export const auth = betterAuth({
         }
       : {},
   advanced: {
-    // El panel reenvía /api/*: la IP de quien llama viene en esta cabecera.
-    ipAddress: { ipAddressHeaders: ["x-forwarded-for"] },
+    // El panel reenvía /api/* y cada salto se suma a x-forwarded-for; con varias IP ahí no
+    // se sabe cuál es y todos comparten el mismo límite. Vercel manda la de la persona aparte.
+    ipAddress: { ipAddressHeaders: ["x-vercel-forwarded-for", "x-forwarded-for"] },
   },
   plugins: [
     emailOTP({
       otpLength: 6,
       expiresIn: 60 * 10,
       allowedAttempts: 5,
+      // En un local o un evento, varias personas salen por la misma IP.
+      rateLimit: { window: 60, max: 12 },
       storeOTP: "hashed",
       sendVerificationOTP: ({ email, otp }) => sendOtpEmail(email, otp),
     }),

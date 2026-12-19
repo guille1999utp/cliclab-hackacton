@@ -50,4 +50,8 @@ export function maskPhone(phone: string | null): string {
   return phone.replace(/^57(3\d{2})\d{3}(\d{4})$/, "$1 *** $2").replace(/^\d+(\d{4})$/, "*** $1");
 }
 
-export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? "";
+/** Con mayúscula inicial, aunque lo hayan escrito en minúscula. */
+export const firstName = (name: string) => {
+  const first = name.trim().split(/\s+/)[0] ?? "";
+  return first.charAt(0).toLocaleUpperCase("es") + first.slice(1);
+};

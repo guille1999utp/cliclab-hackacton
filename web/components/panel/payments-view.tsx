@@ -49,7 +49,7 @@ export function PaymentsView() {
   const filtered = status !== "ALL" || Boolean(q || from || to);
 
   return (
-    <div className="grid grid-cols-1 gap-4 pt-2 pb-16">
+    <div className="grid grid-cols-1 gap-3 pt-2 pb-16">
       <div data-tour="estados">
         <Tabs label="Estado" value={status} onChange={(v) => filter({ estado: v === "ALL" ? null : v })} options={STATUS.map((s) => ({ ...s, count: s.value === "ALL" ? undefined : data?.totals.byStatus[s.value]?.count }))} />
       </div>

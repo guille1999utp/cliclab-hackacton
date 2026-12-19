@@ -73,6 +73,30 @@
   }
 }
 
+/*
+ * Campos: sobre el papel van blancos con una línea; dentro de una tarjeta blanca, con el
+ * gris de los botones secundarios y sin borde. Cada campo lo toma de donde esté.
+ */
+:root { --field-fill: var(--color-card); --field-line: var(--color-line); }
+.bg-card { --field-fill: color-mix(in oklab, var(--color-ink) 6%, transparent); --field-line: transparent; }
+
+/*
+ * Esquinas squircle: la curva entra y sale suave, como los íconos de un celular. Donde
+ * el navegador no la sabe dibujar queda la redondeada normal. La misma medida se ve
+ * menos curva en squircle, así que ahí cada radio sube un poco. Los círculos no cambian.
+ */
+@supports (corner-shape: squircle) {
+  :root {
+    --radius-xl: 1rem;
+    --radius-2xl: 1.375rem;
+    --radius-3xl: 2rem;
+    --radius-4xl: 2.75rem;
+    --radius-field: 1.375rem;
+    --radius-panel: 2.5rem;
+  }
+  [class*="rounded-"]:not([class*="rounded-full"], [class*="rounded-["]) { corner-shape: squircle; }
+}
+
 @layer base {
   html { -webkit-text-size-adjust: 100%; text-rendering: optimizeLegibility; }
   html, body { overflow-x: clip; }

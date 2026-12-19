@@ -1,12 +1,13 @@
 "use client";
 
-import { ArrowLeft01Icon, ArrowRight01Icon, BankIcon, GoogleIcon, Store01Icon, UserIcon, WhatsappIcon } from "@hugeicons/core-free-icons";
+import { ArrowLeft01Icon, ArrowRight01Icon, BankIcon, Store01Icon, UserIcon, WhatsappIcon } from "@hugeicons/core-free-icons";
 import type { IconSvgElement } from "@hugeicons/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { BankPicker, hasPartialDigits, toAccounts, type BankSelection } from "@/components/ui/bank-picker";
+import { GmailLogo } from "@/components/brand/gmail-logo";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icon";
@@ -25,7 +26,7 @@ import { OnboardingFrame, OnboardingSkeleton, StepActions, StepBody, stepClass }
 
 type StepId = "name" | "business" | "whatsapp" | "banks" | "gmail";
 const STEPS: StepId[] = ["name", "business", "whatsapp", "banks", "gmail"];
-const ICON: Record<StepId, IconSvgElement> = { name: UserIcon, business: Store01Icon, whatsapp: WhatsappIcon, banks: BankIcon, gmail: GoogleIcon };
+const ICON: Record<Exclude<StepId, "gmail">, IconSvgElement> = { name: UserIcon, business: Store01Icon, whatsapp: WhatsappIcon, banks: BankIcon };
 
 export function Onboarding() {
   const router = useRouter();
@@ -137,7 +138,7 @@ export function Onboarding() {
           <motion.form key={step} {...blurStep} onSubmit={submit} noValidate className={stepClass}>
             <StepBody>
               <span className="grid size-14 place-items-center max-sm:[@media(max-height:38rem)]:hidden rounded-[1.25rem] bg-ink text-lime">
-                <Icon icon={ICON[step]} draw className="size-7" strokeWidth={1.6} />
+                {step === "gmail" ? <GmailLogo className="w-7" /> : <Icon icon={ICON[step]} draw className="size-7" strokeWidth={1.6} />}
               </span>
               <h1 className="mt-6 text-pretty font-display text-[clamp(2.25rem,6vw,3.75rem)] leading-[1] font-bold tracking-[-0.045em]">{screen.title}</h1>
               <p className="mt-4 max-w-lg text-lg leading-relaxed text-pretty text-ink/80">{screen.text}</p>
@@ -146,7 +147,7 @@ export function Onboarding() {
             {step === "gmail" ? (
               <StepActions className="flex-col sm:mt-4 sm:flex-row">
                 <Button size="lg" loading={leaving} onClick={gmail}>
-                  <Icon icon={GoogleIcon} /> Conectar Gmail
+                  <GmailLogo /> Conectar Gmail
                 </Button>
                 <Button size="lg" variant="ghost" disabled={leaving} onClick={finish}>
                   Lo hago después

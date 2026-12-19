@@ -36,7 +36,7 @@ export function HourChart({ data }: { data: Dashboard["byHour"] }) {
                       {h.pending ? <div className="bg-amber-400" style={{ flexGrow: h.pending }} /> : null}
                       {h.verified ? <div className="bg-emerald-600" style={{ flexGrow: h.verified }} /> : null}
                     </motion.div>
-                    <div className={`pointer-events-none absolute bottom-full z-10 mb-1 w-max rounded-xl bg-ink px-3 py-2 text-xs text-paper opacity-0 shadow-raised transition-opacity group-hover/bar:opacity-100 group-focus-visible/bar:opacity-100 ${i < 3 ? "left-0" : i > hours.length - 4 ? "right-0" : "left-1/2 -translate-x-1/2"}`}>
+                    <div className={`pointer-events-none absolute bottom-full z-10 mb-1 w-max rounded-xl bg-ink px-3 py-2 text-xs text-white opacity-0 shadow-raised transition-opacity group-hover/bar:opacity-100 group-focus-visible/bar:opacity-100 ${i < 3 ? "left-0" : i > hours.length - 4 ? "right-0" : "left-1/2 -translate-x-1/2"}`}>
                       <p className="font-medium">{label(h.hour)}</p>
                       <p className="mt-1 tabular-nums">{formatCop(h.verified)} verificado</p>
                       <p className="tabular-nums">{formatCop(h.pending)} esperando</p>

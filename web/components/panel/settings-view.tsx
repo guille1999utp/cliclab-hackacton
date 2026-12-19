@@ -1,6 +1,6 @@
 "use client";
 
-import { Delete02Icon, GoogleIcon, SmartPhone01Icon, UserAdd01Icon } from "@hugeicons/core-free-icons";
+import { Delete02Icon, SmartPhone01Icon, UserAdd01Icon } from "@hugeicons/core-free-icons";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { BankLogo, useFindBank } from "@/components/ui/bank-logo";
 import { BankPicker, hasPartialDigits, toAccounts, type BankSelection } from "@/components/ui/bank-picker";
@@ -11,6 +11,7 @@ import { Modal } from "@/components/ui/modal/modal";
 import { OpenBot } from "@/components/ui/open-bot";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { Skeleton } from "@/components/ui/states";
+import { GmailLogo } from "@/components/brand/gmail-logo";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toast";
 import { errorText } from "@/lib/api";
@@ -51,7 +52,7 @@ export function SettingsView() {
           ))}
         </ul>
       </nav>
-      <div className="grid min-w-0 gap-4">
+      <div className="grid min-w-0 gap-2.5">
         {me.data?.business ? <BusinessSection key={me.data.business.id} business={me.data.business} /> : null}
         <GmailSection />
         <DevicesSection />
@@ -128,7 +129,7 @@ function GmailSection() {
       text="Leemos solo los correos de tus bancos para confirmar los pagos. No enviamos ni borramos nada."
       action={
         <Button variant={gmail?.connected ? "soft" : "primary"} loading={busy} onClick={connect}>
-          <Icon icon={GoogleIcon} /> {gmail?.connected ? "Reconectar" : "Conectar Gmail"}
+          <GmailLogo /> {gmail?.connected ? "Reconectar" : "Conectar Gmail"}
         </Button>
       }
     >
@@ -142,6 +143,7 @@ function GmailSection() {
       )}
       <p className="mt-5 text-sm font-medium">Bancos que reconocemos</p>
       <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-soft">
+        {banks.isPending ? [104, 72, 92, 108, 84, 112].map((width, i) => <li key={i} style={{ width }}><Skeleton className="h-6" /></li>) : null}
         {banks.data?.map((b) => (
           <li key={b.key} className="flex items-center gap-2">
             <BankLogo bank={b} size="sm" /> {b.nombre}

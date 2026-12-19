@@ -26,8 +26,8 @@ export function SuspiciousView() {
   if (isError && !data) return <LoadError onRetry={refetch} />;
 
   return (
-    <div className="grid grid-cols-1 gap-4 pt-2">
-      <dl data-tour="totales" className="grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-[1fr_1fr_1.6fr]">
+    <div className="grid grid-cols-1 gap-3 pt-2">
+      <dl data-tour="totales" className="grid grid-cols-2 gap-2 sm:gap-2.5 md:grid-cols-[1fr_1fr_1.6fr]">
         {data ? (
           <>
             <Total label="Intentos abiertos">
@@ -54,12 +54,12 @@ export function SuspiciousView() {
       </div>
       <div data-tour="lista">
       {!data ? (
-        <div className="grid gap-4 xl:grid-cols-2">
+        <div className="grid gap-2.5 xl:grid-cols-2">
           <Skeleton className="h-60 rounded-panel" />
           <Skeleton className="h-60 rounded-panel" />
         </div>
       ) : data.data.length ? (
-        <ul className={cn("grid items-start gap-4 transition-opacity duration-300 xl:grid-cols-2", isPlaceholderData && "opacity-50")}>
+        <ul className={cn("grid items-start gap-2.5 transition-opacity duration-300 xl:grid-cols-2", isPlaceholderData && "opacity-50")}>
           <AnimatePresence mode="popLayout" initial={false}>
             {data.data.map((attempt) => (
               <motion.li key={attempt.id} layout="position" initial={{ opacity: 0, filter: "blur(14px)", y: 14 }} animate={{ opacity: 1, filter: "blur(0px)", y: 0 }} exit={{ opacity: 0, filter: "blur(14px)", scale: 0.96 }} transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}>

@@ -38,7 +38,7 @@ export function CodeInput({ value, onChange, onComplete, invalid, disabled }: { 
           <span
             key={i}
             className={cn(
-              "grid aspect-[4/5] max-h-18 w-full place-items-center rounded-field bg-card font-display text-3xl font-semibold tabular-nums ring-1 ring-line transition-[box-shadow,transform] duration-200",
+              "grid aspect-[4/5] max-h-18 w-full place-items-center rounded-field bg-(--field-fill) font-display text-3xl font-semibold tabular-nums ring-1 ring-(--field-line) transition-[box-shadow,transform] duration-200",
               value[i] && "ring-ink/30",
               focused && i === Math.min(value.length, 5) && "scale-[1.04] ring-2 ring-indigo",
               invalid && "ring-2 ring-danger",

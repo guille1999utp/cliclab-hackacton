@@ -58,7 +58,7 @@ export function PhoneInput({ label, value, onChange, error, big = false, hideLab
           aria-invalid={Boolean(error)}
           aria-describedby={error ? `${id}-error` : undefined}
           className={cn(
-            "flex w-full bg-card ring-1 ring-line transition-shadow has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-indigo",
+            "flex w-full bg-(--field-fill) ring-1 ring-(--field-line) transition-shadow has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-indigo",
             big ? "h-16 rounded-[1.25rem]" : "h-12 rounded-field",
             error && "ring-2 ring-danger",
           )}

@@ -27,7 +27,7 @@ export function LabView() {
 
   const result = send.data;
   return (
-    <div className="grid items-start gap-4 pt-2 lg:grid-cols-[1.3fr_1fr]">
+    <div className="grid items-start gap-2.5 pt-2 lg:grid-cols-[1.3fr_1fr]">
       <form onSubmit={submit} className="grid gap-5 rounded-panel bg-card p-5 sm:p-8">
         <p className="max-w-prose text-ink-soft">Crea un aviso de mentira como si lo hubiera mandado el banco y lo cruza con tus comprobantes. Sirve para probar sin mover plata.</p>
         <Field label="Monto" prefix="$" inputMode="numeric" placeholder="38.500" value={digits ? digits.toLocaleString("es-CO") : ""} onChange={(e) => { setAmount(e.target.value); setError(null); }} error={error} />

@@ -37,7 +37,7 @@ export function BankPicker({ value, onChange, single = false, withLast4 = true }
         {banks.map((bank) => {
           const on = bank.key in value;
           return (
-            <button key={bank.key} type="button" aria-pressed={on} onClick={() => toggle(bank.key)} className={cn("inline-flex h-12 items-center gap-2.5 rounded-2xl pr-4 pl-2.5 text-[0.95rem] transition-[background-color,color,box-shadow,transform] duration-200 active:scale-[0.96]", on ? "bg-ink text-paper" : "bg-card ring-1 ring-line hover:ring-ink/40")}>
+            <button key={bank.key} type="button" aria-pressed={on} onClick={() => toggle(bank.key)} className={cn("inline-flex h-12 items-center gap-2.5 rounded-2xl pr-4 pl-2.5 text-[0.95rem] transition-[background-color,color,box-shadow,transform] duration-200 active:scale-[0.96]", on ? "bg-ink text-white" : "bg-(--field-fill) ring-1 ring-(--field-line) hover:ring-ink/30")}>
               <BankLogo bank={bank} />
               {bank.nombre}
               {on ? <Icon icon={Tick02Icon} draw className="size-4 text-lime" strokeWidth={2.6} /> : null}
@@ -47,7 +47,7 @@ export function BankPicker({ value, onChange, single = false, withLast4 = true }
       </div>
       <AnimatePresence initial={false}>
         {asking.map((bank) => (
-          <motion.label key={bank.key} initial={{ opacity: 0, filter: "blur(8px)", y: 8 }} animate={{ opacity: 1, filter: "blur(0px)", y: 0 }} exit={{ opacity: 0, filter: "blur(8px)" }} transition={{ duration: 0.3 }} className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-card py-2 pr-2 pl-2 ring-1 ring-line">
+          <motion.label key={bank.key} initial={{ opacity: 0, filter: "blur(8px)", y: 8 }} animate={{ opacity: 1, filter: "blur(0px)", y: 0 }} exit={{ opacity: 0, filter: "blur(8px)" }} transition={{ duration: 0.3 }} className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-(--field-fill) py-2 pr-2 pl-2 ring-1 ring-(--field-line)">
             <BankLogo bank={bank} size="lg" />
             <span className="min-w-0 flex-1 text-sm">
               <span className="block truncate font-medium">{bank.nombre}</span>

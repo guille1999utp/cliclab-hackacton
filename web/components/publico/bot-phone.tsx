@@ -145,7 +145,7 @@ export function BotPhone({ className }: { className?: string }) {
             animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
             exit={{ opacity: 0, filter: "blur(10px)", transition: { duration: 0.2 } }}
             transition={{ type: "spring", stiffness: 190, damping: 24 }}
-            className="absolute top-[8.5rem] -left-2 flex w-60 items-center gap-3 rounded-[1.35rem] bg-ink p-3 pr-4 text-paper shadow-raised sm:-left-16 lg:-left-12 xl:-left-28 xl:w-72 xl:p-3.5"
+            className="absolute top-[8.5rem] -left-2 flex w-60 items-center gap-3 rounded-[1.35rem] bg-ink p-3 pr-4 text-white shadow-raised sm:-left-16 lg:-left-12 xl:-left-28 xl:w-72 xl:p-3.5"
           >
             <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-lime text-ink">
               <Icon icon={current.signal.icon} draw className="size-6" />

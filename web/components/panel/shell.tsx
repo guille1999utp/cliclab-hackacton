@@ -14,7 +14,7 @@ import { LoadError, Skeleton } from "@/components/ui/states";
 import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { rememberBusiness } from "@/lib/entry";
-import { bogotaDay } from "@/lib/format";
+import { bogotaDay, firstName, formatLongDay } from "@/lib/format";
 import { useSidebar } from "@/lib/hooks";
 import { useDashboard, useMe } from "@/lib/queries";
 import type { Me } from "@/lib/types";
@@ -35,6 +35,7 @@ export function PanelShell({ known, children }: { known: boolean; children: Reac
   const me = useMe();
   const { collapsed, toggle } = useSidebar();
   const current = NAV.find((item) => pathname.startsWith(item.href));
+  const home = current?.href === "/inicio";
 
   const unauthorized = me.error instanceof ApiError && me.error.status === 401;
   const noBusiness = me.data && !me.data.business;
@@ -60,13 +61,7 @@ export function PanelShell({ known, children }: { known: boolean; children: Reac
           {collapsed ? <LogoMark /> : <Logo />}
         </Link>
         <nav aria-label="Secciones" className="flex-1">
-          <ul className="grid gap-1">
-            {NAV.map((item) => (
-              <li key={item.href}>
-                <SideLink item={item} active={item === current} collapsed={collapsed} enabled={ready} />
-              </li>
-            ))}
-          </ul>
+          <SideNav current={current} collapsed={collapsed} enabled={ready} />
         </nav>
         {me.data ? <AccountButton me={me.data} compact={collapsed} /> : <Skeleton className="h-14 rounded-2xl" />}
       </aside>
@@ -78,8 +73,8 @@ export function PanelShell({ known, children }: { known: boolean; children: Reac
               <Icon icon={SidebarLeftIcon} />
             </Button>
             <div className="min-w-0 flex-1">
-              <h1 className="truncate font-display text-[clamp(1.375rem,6.4vw,1.875rem)] leading-tight font-bold tracking-[-0.04em]">{current?.label}</h1>
-              <p className="hidden truncate text-sm text-ink-soft sm:block">{current?.description}</p>
+              <h1 className="truncate font-display text-[clamp(1.125rem,6.4vw,1.875rem)] leading-tight font-bold tracking-[-0.04em]">{!home ? current?.label : me.data ? `Hola, ${firstName(me.data.user.name || me.data.user.email)}` : <Skeleton className="h-8 w-40 max-w-full" />}</h1>
+              <p className="hidden truncate text-sm text-ink-soft sm:block">{home && me.data ? `${me.data.business?.name}, ${formatLongDay()}` : current?.description}</p>
             </div>
             <TourButton />
             <SoundButton />
@@ -114,10 +109,36 @@ export function PanelShell({ known, children }: { known: boolean; children: Reac
   );
 }
 
+/** Alto de cada opción (h-12) más el espacio entre ellas (gap-1). */
+const SIDE_STEP = 52;
+const SLIDE = { type: "spring", stiffness: 480, damping: 40 } as const;
+
+/**
+ * Dos fondos para todo el menú: el de la sección abierta y el del cursor. Ninguno se
+ * apaga y se prende en otro lado; los dos se deslizan. El del cursor sale de la sección
+ * abierta y vuelve a ella.
+ */
+function SideNav({ current, collapsed, enabled }: { current: NavItem | undefined; collapsed: boolean; enabled: boolean }) {
+  const [hovered, setHovered] = useState<number | null>(null);
+  const active = current ? NAV.indexOf(current) : -1;
+  const rest = Math.max(active, 0) * SIDE_STEP;
+  const pill = "pointer-events-none absolute inset-x-0 top-0 h-12 rounded-2xl";
+  return (
+    <ul className="relative grid gap-1" onPointerLeave={() => setHovered(null)}>
+      <motion.li aria-hidden role="presentation" initial={false} animate={{ y: hovered === null ? rest : hovered * SIDE_STEP, opacity: hovered === null || hovered === active ? 0 : 1 }} transition={{ y: SLIDE, opacity: { duration: 0.2 } }} className={cn(pill, "bg-ink/5")} />
+      <motion.li aria-hidden role="presentation" initial={false} animate={{ y: rest, opacity: active < 0 ? 0 : 1 }} transition={{ y: SLIDE, opacity: { duration: 0.2 } }} className={cn(pill, "bg-ink/8")} />
+      {NAV.map((item, i) => (
+        <li key={item.href} onPointerEnter={(e) => e.pointerType === "mouse" && setHovered(i)}>
+          <SideLink item={item} active={i === active} collapsed={collapsed} enabled={enabled} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function SideLink({ item, active, collapsed, enabled }: { item: NavItem; active: boolean; collapsed: boolean; enabled: boolean }) {
   return (
-    <Link href={item.href} aria-current={active ? "page" : undefined} aria-label={item.label} title={collapsed ? item.label : undefined} className={cn("group relative flex h-12 items-center gap-3 rounded-2xl font-medium transition-colors", collapsed ? "justify-center" : "px-3.5", active ? "text-ink" : "text-ink-soft hover:bg-ink/5 hover:text-ink")}>
-      {active ? <motion.span layoutId="seccion-activa" transition={{ type: "spring", stiffness: 420, damping: 36 }} className="absolute inset-0 rounded-2xl bg-ink/8" /> : null}
+    <Link href={item.href} aria-current={active ? "page" : undefined} aria-label={item.label} title={collapsed ? item.label : undefined} className={cn("group relative flex h-12 items-center gap-3 rounded-2xl font-medium transition-colors", collapsed ? "justify-center" : "px-3.5", active ? "text-ink" : "text-ink-soft hover:text-ink")}>
       <Icon icon={item.icon} className="relative" />
       {collapsed ? null : <span className="relative flex-1 truncate">{item.label}</span>}
       {item.href === "/sospechosos" && enabled ? <SuspiciousCount className={collapsed ? "absolute top-1 right-1" : "relative"} /> : null}
@@ -171,7 +192,7 @@ function AccountButton({ me, compact }: { me: Me; compact: boolean }) {
 }
 
 export const PageSkeleton = () => (
-  <div className="grid gap-4 pt-2">
+  <div className="grid gap-2.5 pt-2">
     <Skeleton className="h-40 rounded-panel" />
     <Skeleton className="h-72 rounded-panel" />
   </div>

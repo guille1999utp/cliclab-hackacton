@@ -43,7 +43,7 @@ export function NoticesView() {
   const sync = useGmailSync();
 
   return (
-    <div className="grid grid-cols-1 gap-4 pt-2">
+    <div className="grid grid-cols-1 gap-3 pt-2">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div data-tour="filtro">
           <Tabs label="Avisos" value={tab} onChange={(v) => url.set({ ver: v === "income" ? null : "descartados", pagina: null })} options={[{ value: "income", label: "Pagos recibidos" }, { value: "ignored", label: "Descartados" }]} />
