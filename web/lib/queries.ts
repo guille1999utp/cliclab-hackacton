@@ -4,7 +4,7 @@ import { keepPreviousData, queryOptions, useMutation, useQuery, useQueryClient }
 import { toast } from "@/components/ui/toast";
 import { api, errorText } from "./api";
 import type {
-  Bank, Business, Dashboard, DevNoticeResult, Device, Me, Member, NoticePage, PairingCode, PaymentDetail, PaymentPage, ReceivingAccount, SuspiciousAttempt, SuspiciousPage,
+  Bank, Business, Dashboard, Insights, DevNoticeResult, Device, Me, Member, NoticePage, PairingCode, PaymentDetail, PaymentPage, ReceivingAccount, SuspiciousAttempt, SuspiciousPage,
 } from "./types";
 
 const LIVE = 5_000;
@@ -14,6 +14,7 @@ export const meQuery = queryOptions({ queryKey: ["me"], queryFn: () => api.get<M
 export const useMe = () => useQuery({ ...meQuery, refetchInterval: SLOW });
 export const useBanks = () => useQuery({ queryKey: ["banks"], queryFn: () => api.get<Bank[]>("/banks"), staleTime: Infinity });
 export const useDashboard = (date: string) => useQuery({ queryKey: ["dashboard", date], queryFn: () => api.get<Dashboard>(`/dashboard?date=${date}`), refetchInterval: LIVE });
+export const useInsights = () => useQuery({ queryKey: ["dashboard", "insights"], queryFn: () => api.get<Insights>("/dashboard/insights"), refetchInterval: SLOW });
 
 export const usePayments = (query: string, enabled = true) =>
   useQuery({ queryKey: ["payments", query], queryFn: () => api.get<PaymentPage>(`/payments?${query}`), enabled, refetchInterval: LIVE, placeholderData: keepPreviousData });

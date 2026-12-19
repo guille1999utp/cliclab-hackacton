@@ -13,7 +13,7 @@ export const TOURS: { href: string; label: string; steps: TourStep[] }[] = [
     steps: [
       { title: "Así funciona SíEntró", text: "Tu cajero manda la foto del comprobante por WhatsApp. El bot la lee, la cruza con el aviso de tu banco y le contesta si la plata entró. Aquí lo ves todo." },
       { target: "conexiones", title: "Por dónde avisa tu banco", text: "Tu Gmail y tu celular Android nos cuentan cada pago. Si alguno sale desconectado, tócalo para conectarlo." },
-      { target: "kpis", title: "El día en cuatro números", text: "Cuánto entró, qué falta por confirmar y qué hay que mirar con cuidado. Toca cualquiera para ver esos pagos." },
+      { target: "kpis", title: "Cómo va tu día", text: "Cuánto entró hoy, cómo vas frente a ayer a esta misma hora y tus últimos siete días. Pasa el cursor o toca una barra para ver su cifra." },
       { target: "lista", title: "Los pagos, apenas entran", text: "Aparecen solos, sin recargar la página. Toca uno para ver quién lo confirmó." },
       { target: "sonido", title: "Que te lo diga en voz alta", text: "Activa el sonido y el panel anuncia cada pago. Tú eliges la voz, la velocidad y el volumen." },
     ],
@@ -35,6 +35,7 @@ export const TOURS: { href: string; label: string; steps: TourStep[] }[] = [
     steps: [
       { target: "preguntar", title: "Pregúntale como a una persona", text: "Cuánto vendiste, por qué cambió, quién te paga más. Responde con tus pagos reales y, si sirve, con una gráfica o una hoja de Excel." },
       { target: "adjuntar", title: "Mándale un comprobante", text: "Con este botón, pegándolo o arrastrándolo. Lo lee, lo cruza con tu banco y te dice si entró." },
+      { target: "dictar", title: "Háblale si vas de afán", text: "Dicta con el micrófono. Puedes mandarlo de una vez, pasarlo a texto para revisarlo o descartarlo." },
       { target: "preguntar", title: "También hace las cosas", text: "Pídele registrar un ingreso o verificar un pago. Antes de cambiar algo te muestra qué va a hacer y espera tu sí." },
     ],
   },

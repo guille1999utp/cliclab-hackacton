@@ -147,6 +147,18 @@ export interface Dashboard {
   phones: { count: number; lastEventAt: string | null };
 }
 
+/** Lo de varios días. Todo cuenta solo la plata que entró, salvo `missing`. */
+export interface Insights {
+  yesterdaySoFar: number;
+  week: Bucket;
+  previousWeek: Bucket;
+  days: (Bucket & { day: string; missing: number })[];
+  banks: (Bucket & { name: string })[];
+  payers: (Bucket & { name: string })[];
+  receipts: { verified: number; pending: number; notFound: number };
+  heat: { weekday: number; hour: number; count: number }[];
+}
+
 export interface Bucket {
   count: number;
   amount: number;

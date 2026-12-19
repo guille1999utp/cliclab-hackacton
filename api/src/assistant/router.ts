@@ -1,10 +1,11 @@
-import { type Request, Router } from "express";
+import { raw, type Request, Router } from "express";
 import { z } from "zod";
 import { prisma } from "../db.js";
 import { HttpError, notFound } from "../lib/http-error.js";
 import { sessionBusiness, sessionUser } from "../middleware/session.js";
 import { readReceiptPart, receiptInput } from "./receipt-part.js";
 import { loadHistory, runTurn } from "./service.js";
+import { transcribe } from "./transcribe.js";
 
 /** El asistente del dueño: conversaciones guardadas y un chat que responde en vivo. */
 export const assistantRouter = Router();
@@ -78,4 +79,18 @@ assistantRouter.post("/assistant/chats/:id/messages", async (req, res) => {
   if (!("message" in input)) return runTurn(ctx, id, input, res);
   const receipts = await Promise.all(input.message.receipts.map((r) => readReceiptPart(business.id, r)));
   return runTurn(ctx, id, { message: { text: input.message.text, receipts }, retry: input.retry }, res);
+});
+
+/** Nota de voz (WAV) a texto. El audio no se guarda. */
+assistantRouter.post("/assistant/transcribe", raw({ type: "audio/*", limit: "4mb" }), async (req, res) => {
+  if (!Buffer.isBuffer(req.body) || req.body.length < 2000) throw new HttpError(400, "EMPTY_AUDIO", "No alcanzamos a oír nada. Graba otra vez.");
+  throttle(`voz:${sessionBusiness(req).id}`);
+  let text: string;
+  try {
+    text = await transcribe(req.body, req.headers["content-type"]?.split(";")[0] ?? "audio/wav");
+  } catch {
+    throw new HttpError(502, "TRANSCRIBE_FAILED", "No pudimos pasar tu voz a texto. Intenta otra vez.");
+  }
+  if (!text) throw new HttpError(422, "NO_SPEECH", "No oímos que hablaras. Revisa el micrófono y graba otra vez.");
+  res.json({ text });
 });

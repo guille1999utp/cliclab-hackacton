@@ -251,6 +251,7 @@ Todos detrás de `requireSession`. El negocio siempre sale de la sesión. Valida
 | `GET /me` | también `gmail.connected` y `gmail.lastSyncAt` |
 | `POST /onboarding` | normaliza el WhatsApp con `normalizePhone` (celular de cualquier país, en dígitos con indicativo; sin indicativo se asume Colombia). `409 PHONE_TAKEN` si el número ya es de otro negocio. Crea `Business` + `Member` `OWNER` + cuentas |
 | `GET /dashboard?date=` | el día por defecto es **hoy en Bogotá**. `received` = suma de `VERIFIED`. `byHour` agrupa por hora de Bogotá. `phones` = cuántos `Device` sin revocar y el `lastEventAt` más reciente. Todo lo calcula el API: el panel no suma nada |
+| `GET /dashboard/insights` | Lo de varios días para las gráficas de Inicio: ayer a esta misma hora, 14 días, bancos, quién más paga, comprobantes confirmados y pagos por día y hora. Solo suma lo que entró; `missing` es lo que mostraron y no entró |
 | `GET /payments` | filtros: `status` (`VERIFIED`, `PENDING`, `NOT_FOUND`, `UNCONFIRMED` = PENDING+BANK), `q` (nombre, referencia o monto exacto), `from`/`to` (días en Bogotá), `bank` (claves de `GET /banks` separadas por coma), `min`/`max` (pesos enteros, incluidos). Orden `occurredAt desc`. `pageSize` por defecto 12, máximo 50. `totals` se calcula sobre **todo** el filtro, no solo la página. `totals.amount` y `totals.received` son solo lo que entró por el banco (`VERIFIED` + `UNCONFIRMED`); `count` es toda la lista |
 | `GET /payments/:id` | con sus `notices` y `suspicious`, y `receiptUrl = /api/v1/payments/:id/receipt` si tiene imagen |
 | `POST /payments/:id/approve` | solo `PENDING` o `NOT_FOUND`. Queda `VERIFIED`, cierra sus intentos `NOT_FOUND` como `RESOLVED`. Emite `payment.verified` con `via: "manual"` |
@@ -270,6 +271,7 @@ Todos detrás de `requireSession`. El negocio siempre sale de la sesión. Valida
 
 | Ruta | Qué hace |
 |---|---|
+| `POST /assistant/transcribe` | Nota de voz (WAV de 16 kHz, hasta 90 s) a texto, con el mismo modelo. El audio no se guarda |
 | `GET /assistant/chats` | Conversaciones de la persona |
 | `GET /assistant/chats/:id` | Mensajes de una |
 | `POST /assistant/chats/:id/messages` | Manda un mensaje o contesta una tarjeta. Responde por partes (streaming) |

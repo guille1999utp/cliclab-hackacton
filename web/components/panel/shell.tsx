@@ -1,10 +1,10 @@
 "use client";
 
 import { Logout03Icon, SidebarLeftIcon } from "@hugeicons/core-free-icons";
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Logo, LogoMark } from "@/components/brand/logo";
 import { OnboardingFrame, OnboardingSkeleton } from "@/components/publico/onboarding-frame";
 import { Button } from "@/components/ui/button";
@@ -68,7 +68,7 @@ export function PanelShell({ known, children }: { known: boolean; children: Reac
 
       <div className={cn("transition-[padding] duration-300 ease-out-expo", collapsed ? "lg:pl-20" : "lg:pl-64", current?.fill && "flex h-dvh flex-col")}>
         <header className="sticky top-0 z-30 bg-paper/85 backdrop-blur-md">
-          <div className="mx-auto flex max-w-7xl items-center gap-2 px-4 sm:gap-3 py-3 sm:px-6 lg:px-8">
+          <div className="mx-auto flex max-w-[120rem] items-center gap-2 px-4 sm:gap-3 py-3 sm:px-6 lg:pr-6 lg:pl-3">
             <Button variant="soft" onClick={toggle} aria-label={collapsed ? "Expandir la barra lateral" : "Contraer la barra lateral"} className="hidden w-11 px-0 lg:inline-flex">
               <Icon icon={SidebarLeftIcon} />
             </Button>
@@ -81,7 +81,7 @@ export function PanelShell({ known, children }: { known: boolean; children: Reac
             <div className="lg:hidden">{me.data ? <AccountButton me={me.data} compact /> : <Skeleton className="size-11 rounded-full" />}</div>
           </div>
         </header>
-        <main className={cn("mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8", current?.fill ? "min-h-0 flex-1 pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-6" : "pt-2 pb-32 lg:pb-12")}>
+        <main className={cn("mx-auto w-full max-w-[120rem] px-4 sm:px-6 lg:pr-6 lg:pl-3", current?.fill ? "min-h-0 flex-1 pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-6" : "pt-2 pb-32 lg:pb-12")}>
           {me.isError && !unauthorized && !me.data ? <LoadError onRetry={() => me.refetch()} /> : ready ? children : <PageSkeleton />}
         </main>
       </div>
@@ -120,25 +120,60 @@ const SLIDE = { type: "spring", stiffness: 480, damping: 40 } as const;
  */
 function SideNav({ current, collapsed, enabled }: { current: NavItem | undefined; collapsed: boolean; enabled: boolean }) {
   const [hovered, setHovered] = useState<number | null>(null);
+  /** Ancho de cada nombre, para que el globo se estire de uno a otro en vez de saltar. */
+  const names = useRef<(HTMLSpanElement | null)[]>([]);
+  const [width, setWidth] = useState(0);
   const active = current ? NAV.indexOf(current) : -1;
   const rest = Math.max(active, 0) * SIDE_STEP;
+  const point = (i: number) => {
+    setWidth(names.current[i]?.offsetWidth ?? 0);
+    setHovered(i);
+  };
   const pill = "pointer-events-none absolute inset-x-0 top-0 h-12 rounded-2xl";
   return (
     <ul className="relative grid gap-1" onPointerLeave={() => setHovered(null)}>
       <motion.li aria-hidden role="presentation" initial={false} animate={{ y: hovered === null ? rest : hovered * SIDE_STEP, opacity: hovered === null || hovered === active ? 0 : 1 }} transition={{ y: SLIDE, opacity: { duration: 0.2 } }} className={cn(pill, "bg-ink/5")} />
       <motion.li aria-hidden role="presentation" initial={false} animate={{ y: rest, opacity: active < 0 ? 0 : 1 }} transition={{ y: SLIDE, opacity: { duration: 0.2 } }} className={cn(pill, "bg-ink/8")} />
       {NAV.map((item, i) => (
-        <li key={item.href} onPointerEnter={(e) => e.pointerType === "mouse" && setHovered(i)}>
+        <li key={item.href} onPointerEnter={(e) => e.pointerType === "mouse" && point(i)} onFocus={(e) => e.target.matches(":focus-visible") && point(i)} onBlur={() => setHovered(null)}>
           <SideLink item={item} active={i === active} collapsed={collapsed} enabled={enabled} />
         </li>
       ))}
+      {collapsed ? (
+        <li aria-hidden role="presentation" className="pointer-events-none absolute top-0 left-full">
+          <AnimatePresence>
+            {hovered !== null ? (
+              <motion.span
+                key="nombre"
+                initial={{ opacity: 0, x: 2, scale: 0.92, y: hovered * SIDE_STEP + 5, width }}
+                animate={{ opacity: 1, x: 12, scale: 1, y: hovered * SIDE_STEP + 5, width }}
+                exit={{ opacity: 0, x: 4, scale: 0.96, transition: { duration: 0.14 } }}
+                transition={SLIDE}
+                className="absolute top-0 left-0 block h-9.5 origin-left overflow-hidden rounded-xl bg-ink text-sm font-medium text-white shadow-raised"
+              >
+                {/* Los nombres van en fila vertical: al cambiar de sección rueda hasta el que toca. */}
+                <motion.span initial={{ y: hovered * -38 }} animate={{ y: hovered * -38 }} transition={SLIDE} className="absolute top-0 left-0 block">
+                  {NAV.map((item) => (
+                    <span key={item.href} className="flex h-9.5 items-center px-3.5 whitespace-nowrap">{item.label}</span>
+                  ))}
+                </motion.span>
+              </motion.span>
+            ) : null}
+          </AnimatePresence>
+          <span className="invisible absolute top-0 left-0 text-sm font-medium">
+            {NAV.map((item, i) => (
+              <span key={item.href} ref={(el) => { names.current[i] = el; }} className="absolute px-3.5 whitespace-nowrap">{item.label}</span>
+            ))}
+          </span>
+        </li>
+      ) : null}
     </ul>
   );
 }
 
 function SideLink({ item, active, collapsed, enabled }: { item: NavItem; active: boolean; collapsed: boolean; enabled: boolean }) {
   return (
-    <Link href={item.href} aria-current={active ? "page" : undefined} aria-label={item.label} title={collapsed ? item.label : undefined} className={cn("group relative flex h-12 items-center gap-3 rounded-2xl font-medium transition-colors", collapsed ? "justify-center" : "px-3.5", active ? "text-ink" : "text-ink-soft hover:text-ink")}>
+    <Link href={item.href} aria-current={active ? "page" : undefined} aria-label={item.label} className={cn("group relative flex h-12 items-center gap-3 rounded-2xl font-medium transition-colors", collapsed ? "justify-center" : "px-3.5", active ? "text-ink" : "text-ink-soft hover:text-ink")}>
       <Icon icon={item.icon} className="relative" />
       {collapsed ? null : <span className="relative flex-1 truncate">{item.label}</span>}
       {item.href === "/sospechosos" && enabled ? <SuspiciousCount className={collapsed ? "absolute top-1 right-1" : "relative"} /> : null}

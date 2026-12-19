@@ -125,7 +125,7 @@ function Conversation({ id, initial, rated, onStart }: { id: string; initial: UI
       )}
 
       <motion.div layout="position" layoutDependency={empty} transition={{ duration: 0.55, ease: EXPO }} className={cn("mx-auto w-full max-w-3xl shrink-0 pb-2", empty && "flex flex-col-reverse gap-3 lg:flex-col lg:gap-4")}>
-        <Composer chat={chat} value={text} onChange={setText} onSend={() => void send()} />
+        <Composer chat={chat} value={text} onChange={setText} onSend={(value) => void send(value)} />
         {empty ? (
           <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:justify-center lg:px-0">
             {IDEAS.map((idea, i) => (

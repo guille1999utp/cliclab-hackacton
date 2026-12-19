@@ -112,6 +112,7 @@ Datos: `GET /dashboard?date=<hoy>` cada 5 s.
 
 **Arriba:**
 - Arriba, en el encabezado, «Hola, {nombre}» en lugar de «Inicio»; debajo, el nombre del negocio y la fecha de hoy.
+- Cuadrícula de tarjetas (`dashboard-cards.tsx`): lo de hoy contra ayer, qué revisar, comprobantes confirmados, dona de bancos, quién más paga, 14 días, hoy por hora y mapa de horas. Los datos de varios días salen de `GET /dashboard/insights`.
 - Píldora del estado de Gmail:
   - verde «Gmail conectado · revisado hace 20 s» (`gmail.lastSyncAt`);
   - roja «Gmail desconectado», con botón **Reconectar** que vuelve a abrir el permiso de Gmail (`linkSocial`).
