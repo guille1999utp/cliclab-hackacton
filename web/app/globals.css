@@ -75,6 +75,15 @@
   to { transform: none; }
 }
 
+/* Scroll suave de la portada (Lenis). */
+html.lenis, html.lenis body { height: auto; }
+
+/* Los tres puntos de «escribiendo…». */
+@keyframes dot {
+  0%, 60%, 100% { opacity: 0.35; transform: none; }
+  30% { opacity: 1; transform: translateY(-4px); }
+}
+
 /* Íconos que se trazan solos al aparecer (`icon-in`) o al pasar por su `group`. */
 @keyframes icon-draw {
   from { stroke-dasharray: 1; stroke-dashoffset: 1; }
