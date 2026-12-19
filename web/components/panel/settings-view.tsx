@@ -58,6 +58,9 @@ export function SettingsView() {
         <DevicesSection />
         <AccountsSection />
         <MembersSection />
+        <ButtonLink href="/avisos" variant="soft" className="lg:hidden">
+          Ver avisos del banco
+        </ButtonLink>
         {DEV_TOOLS ? (
           <ButtonLink href="/laboratorio" variant="soft" className="lg:hidden">
             Abrir laboratorio

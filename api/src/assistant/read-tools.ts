@@ -53,6 +53,13 @@ const sum = (rows: { amount: number }[]) => addMoney(rows.map((r) => r.amount));
 /** Cambio en %, redondeado. `null` si antes no había nada con qué comparar. */
 const change = (now: number, before: number) => (before ? Math.round(((now - before) / before) * 1000) / 10 : null);
 
+/** De un grupo de pagos, la plata que de verdad entró. */
+const received = (rows: Row[]) => sum(rows.filter(isIn));
+async function receivedIn(where: Prisma.PaymentWhereInput): Promise<number> {
+  const { _sum } = await prisma.payment.aggregate({ where: { AND: [where, { OR: RECEIVED.map((s) => WHERE_STATUS[s]) }] }, _sum: { amount: true } });
+  return _sum.amount?.toNumber() ?? 0;
+}
+
 const hourLabel = (h: number) => `${h % 12 || 12} ${h < 12 ? "a. m." : "p. m."}`;
 
 const GROUPS = {
@@ -174,7 +181,7 @@ const chart = tool({
       data = [...data.slice(0, 7), { nombre: `Otros ${rest.length}`, plata: addMoney(rest.map((r) => r.plata)), pagos: rest.reduce((n, r) => n + r.pagos, 0) }];
     }
     const mejor = data.reduce<(typeof data)[number] | null>((best, x) => (x[input.medida] > (best?.[input.medida] ?? 0) ? x : best), null);
-    return { titulo: input.titulo, periodo: period.label, agrupar: input.agrupar, medida: input.medida, tiempo: time, total: { plata: sum(rows), pagos: rows.length }, mejor: input.agrupar === "dia" ? pickDay(mejor) : mejor, data };
+    return { titulo: input.titulo, periodo: period.label, agrupar: input.agrupar, medida: input.medida, tiempo: time, total: { plata: sum(rows), pagos: rows.length, entro: received(rows) }, mejor: input.agrupar === "dia" ? pickDay(mejor) : mejor, data };
   },
 });
 
@@ -192,11 +199,12 @@ const findPayments = tool({
   run: async (input, { business }) => {
     const period = resolvePeriod(input);
     const where = whereOf(business.id, input, period.range);
-    const [data, all] = await Promise.all([
+    const [data, all, entro] = await Promise.all([
       prisma.payment.findMany({ where, orderBy: [...ORDER[input.orden], { id: "desc" }], take: input.limite }),
       prisma.payment.aggregate({ where, _count: true, _sum: { amount: true } }),
+      receivedIn(where),
     ]);
-    return { periodo: period.label, desde: period.desde, hasta: period.hasta, estado: input.estado ?? "todos", total: all._count, plata: all._sum.amount?.toNumber() ?? 0, pagos: data.map(toPayment) };
+    return { periodo: period.label, desde: period.desde, hasta: period.hasta, estado: input.estado ?? "todos", total: all._count, plata: all._sum.amount?.toNumber() ?? 0, entro, pagos: data.map(toPayment) };
   },
   forModel: (out) => ({
     ...out,
@@ -249,13 +257,14 @@ const sheet = tool({
           { titulo: "Parte", tipo: "porcentaje" },
         ],
         filas: groups.slice(0, SHEET_MAX).map((g) => [g.nombre, g.pagos, g.plata, g.pagos ? Math.round(g.plata / g.pagos) : 0, total ? Math.round((g.plata / total) * 1000) / 10 : 0]),
-        total: { pagos: rows.length, plata: total },
+        total: { pagos: rows.length, plata: total, entro: received(rows) },
         cortada: groups.length > SHEET_MAX,
       };
     }
-    const [data, all] = await Promise.all([
+    const [data, all, entro] = await Promise.all([
       prisma.payment.findMany({ where, orderBy: { occurredAt: "desc" }, take: SHEET_MAX }),
       prisma.payment.aggregate({ where, _count: true, _sum: { amount: true } }),
+      receivedIn(where),
     ]);
     return {
       ...base,
@@ -269,7 +278,7 @@ const sheet = tool({
         { titulo: "Lo mandó", tipo: "texto" },
       ],
       filas: data.map((p) => [p.occurredAt, p.payerName, p.amount.toNumber(), STATUS_LABEL[statusOf(p)], p.bankLabel, p.reference, p.reportedByName]),
-      total: { pagos: all._count, plata: all._sum.amount?.toNumber() ?? 0 },
+      total: { pagos: all._count, plata: all._sum.amount?.toNumber() ?? 0, entro },
       cortada: all._count > SHEET_MAX,
     };
   },

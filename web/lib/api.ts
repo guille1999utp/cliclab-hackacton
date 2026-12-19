@@ -33,6 +33,7 @@ export const api = {
   post: <T>(path: string, body: unknown = {}) => request<T>("POST", path, body),
   upload: <T>(path: string, file: Blob) => request<T>("POST", path, file),
   patch: <T>(path: string, body: unknown) => request<T>("PATCH", path, body),
+  put: (path: string, body: unknown) => request<void>("PUT", path, body),
   delete: (path: string) => request<void>("DELETE", path),
 };
 

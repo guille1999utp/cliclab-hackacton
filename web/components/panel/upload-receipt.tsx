@@ -2,9 +2,9 @@
 
 import { HelpCircleIcon, Image02Icon, ImageUpload01Icon } from "@hugeicons/core-free-icons";
 import { useQueryClient } from "@tanstack/react-query";
-import { AnimatePresence, useMotionValue } from "motion/react";
+import { AnimatePresence } from "motion/react";
 import Link from "next/link";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Modal } from "@/components/ui/modal/modal";
@@ -17,8 +17,9 @@ import { useMediaQuery } from "@/lib/hooks";
 import { MONEY } from "@/lib/queries";
 import { isReceiptFile, receiptImage } from "@/lib/receipt-file";
 import type { ReceiptVerdict } from "@/lib/types";
-import { DropStage, type DropState } from "./drop-stage";
+import { DropStage } from "./drop-stage";
 import { ReceiptSources, type Source } from "./receipt-sources";
+import { useReceiptDrop } from "./use-receipt-drop";
 
 interface Item {
   id: string;
@@ -29,14 +30,7 @@ interface Item {
   error?: string;
 }
 
-const ACCEPT: Record<Source, string> = { camera: "image/*", photos: "image/*", file: "image/*,.heic,.heif,application/pdf" };
-
-/** Lo que se sabe del archivo antes de soltarlo: cuántos son y de qué tipo. Sin tipo, se acepta (HEIC). */
-function peek(e: DragEvent) {
-  const items = [...(e.dataTransfer?.items ?? [])].filter((i) => i.kind === "file");
-  const good = items.filter((i) => !i.type || i.type.startsWith("image/") || i.type === "application/pdf");
-  return { count: Math.max(1, good.length), wrong: items.length > 0 && !good.length };
-}
+export const ACCEPT: Record<Source, string> = { camera: "image/*", photos: "image/*", file: "image/*,.heic,.heif,application/pdf" };
 
 /** Botón flotante y zona de soltar en toda la pantalla: lee el comprobante y dice si cruza. */
 export function UploadReceipt({ onSeePayment }: { onSeePayment: (id: string) => void }) {
@@ -47,9 +41,6 @@ export function UploadReceipt({ onSeePayment }: { onSeePayment: (id: string) => 
   const [items, setItems] = useState<Item[]>([]);
   const [open, setOpen] = useState(false);
   const [choosing, setChoosing] = useState(false);
-  const [drop, setDrop] = useState<DropState | null>(null);
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
 
   async function review(item: Item) {
     let result: Partial<Item>;
@@ -88,67 +79,7 @@ export function UploadReceipt({ onSeePayment }: { onSeePayment: (id: string) => 
   /** En el celular se escoge de dónde; en el computador se abren los archivos de una vez. */
   const start = () => (phone ? setChoosing(true) : pick("file"));
 
-  const onFiles = useEffectEvent(add);
-  useEffect(() => {
-    // No se cuentan entradas y salidas: los navegadores no siempre las emparejan. Mientras el
-    // archivo esté encima llega `dragover` sin parar, así que el silencio es que ya se fue.
-    let active = false;
-    let silence: ReturnType<typeof setTimeout> | undefined;
-    const carriesFiles = (e: DragEvent) => Boolean(e.dataTransfer?.types.includes("Files"));
-    const close = () => {
-      active = false;
-      setDrop((d) => (d?.phase === "in" ? d : null));
-    };
-    const closeIn = (ms: number) => {
-      clearTimeout(silence);
-      silence = setTimeout(close, ms);
-    };
-    const over = (e: DragEvent) => {
-      if (!carriesFiles(e)) return;
-      e.preventDefault();
-      closeIn(900);
-      if (active) {
-        x.set(e.clientX);
-        y.set(e.clientY);
-        return;
-      }
-      active = true;
-      x.jump(e.clientX);
-      y.jump(e.clientY);
-      setDrop({ phase: "over", from: { x: e.clientX, y: e.clientY }, ...peek(e) });
-    };
-    const leave = (e: DragEvent) => {
-      if (active && !e.relatedTarget) closeIn(200);
-    };
-    const drop = (e: DragEvent) => {
-      if (!carriesFiles(e)) return;
-      e.preventDefault();
-      clearTimeout(silence);
-      active = false;
-      const files = [...e.dataTransfer!.files];
-      const good = files.filter(isReceiptFile).length;
-      const from = { x: e.clientX, y: e.clientY };
-      setDrop((d) => (good ? { from, ...d, phase: "in", wrong: false, count: good } : null));
-      onFiles(files);
-    };
-    const paste = (e: ClipboardEvent) => {
-      const images = [...(e.clipboardData?.files ?? [])].filter(isReceiptFile);
-      if (images.length) onFiles(images);
-    };
-    window.addEventListener("dragenter", over);
-    window.addEventListener("dragover", over);
-    window.addEventListener("dragleave", leave);
-    window.addEventListener("drop", drop);
-    window.addEventListener("paste", paste);
-    return () => {
-      clearTimeout(silence);
-      window.removeEventListener("dragenter", over);
-      window.removeEventListener("dragover", over);
-      window.removeEventListener("dragleave", leave);
-      window.removeEventListener("drop", drop);
-      window.removeEventListener("paste", paste);
-    };
-  }, [x, y]);
+  const { drop, clear, x, y } = useReceiptDrop(add);
 
   return (
     <>
@@ -173,7 +104,7 @@ export function UploadReceipt({ onSeePayment }: { onSeePayment: (id: string) => 
         <Icon icon={ImageUpload01Icon} /> Subir comprobante
       </Button>
 
-      <AnimatePresence>{drop ? <DropStage key="soltar" state={drop} x={x} y={y} onDone={() => setDrop(null)} /> : null}</AnimatePresence>
+      <AnimatePresence>{drop ? <DropStage key="soltar" state={drop} x={x} y={y} onDone={clear} /> : null}</AnimatePresence>
       <ReceiptSources open={choosing} onOpenChange={setChoosing} onPick={pick} />
 
       <Modal
@@ -226,13 +157,13 @@ function Thumb({ item }: { item: Item }) {
 
 const UNREADABLE = { ...paymentLook("NOT_FOUND", "MANUAL"), label: "No se pudo leer", icon: HelpCircleIcon };
 
-function look({ outcome }: ReceiptVerdict) {
+export function verdictLook({ outcome }: Pick<ReceiptVerdict, "outcome">) {
   if (outcome === "DUPLICATE" || outcome === "WRONG_DESTINATION") return ATTEMPT_LOOK[outcome];
   if (outcome === "REJECTED") return UNREADABLE;
   return outcome === "PENDING" ? paymentLook("PENDING", "MANUAL") : null;
 }
 
-function explain(v: ReceiptVerdict): { title: string; text: string } {
+export function explainVerdict(v: ReceiptVerdict): { title: string; text: string } {
   switch (v.outcome) {
     case "VERIFIED":
       return { title: "Sí cruza", text: "El banco avisó este pago y el comprobante coincide." };
@@ -275,9 +206,9 @@ function Result({ item: { verdict, error }, onRetry, onSeePayment }: { item: Ite
       </>
     );
   }
-  const { title, text } = explain(verdict);
+  const { title, text } = explainVerdict(verdict);
   const { payment } = verdict;
-  const badge = look(verdict) ?? paymentLook(payment?.status ?? "VERIFIED", payment?.origin ?? "MANUAL");
+  const badge = verdictLook(verdict) ?? paymentLook(payment?.status ?? "VERIFIED", payment?.origin ?? "MANUAL");
   return (
     <div className="animate-rise">
       <LookBadge look={badge} draw />

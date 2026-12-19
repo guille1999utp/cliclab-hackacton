@@ -66,7 +66,7 @@ export function PanelShell({ known, children }: { known: boolean; children: Reac
         {me.data ? <AccountButton me={me.data} compact={collapsed} /> : <Skeleton className="h-14 rounded-2xl" />}
       </aside>
 
-      <div className={cn("transition-[padding] duration-300 ease-out-expo", collapsed ? "lg:pl-20" : "lg:pl-64")}>
+      <div className={cn("transition-[padding] duration-300 ease-out-expo", collapsed ? "lg:pl-20" : "lg:pl-64", current?.fill && "flex h-dvh flex-col")}>
         <header className="sticky top-0 z-30 bg-paper/85 backdrop-blur-md">
           <div className="mx-auto flex max-w-7xl items-center gap-2 px-4 sm:gap-3 py-3 sm:px-6 lg:px-8">
             <Button variant="soft" onClick={toggle} aria-label={collapsed ? "Expandir la barra lateral" : "Contraer la barra lateral"} className="hidden w-11 px-0 lg:inline-flex">
@@ -81,7 +81,7 @@ export function PanelShell({ known, children }: { known: boolean; children: Reac
             <div className="lg:hidden">{me.data ? <AccountButton me={me.data} compact /> : <Skeleton className="size-11 rounded-full" />}</div>
           </div>
         </header>
-        <main className="mx-auto max-w-7xl px-4 pt-2 pb-32 sm:px-6 lg:px-8 lg:pb-12">
+        <main className={cn("mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8", current?.fill ? "min-h-0 flex-1 pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-6" : "pt-2 pb-32 lg:pb-12")}>
           {me.isError && !unauthorized && !me.data ? <LoadError onRetry={() => me.refetch()} /> : ready ? children : <PageSkeleton />}
         </main>
       </div>

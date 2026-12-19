@@ -30,6 +30,15 @@ export const TOURS: { href: string; label: string; steps: TourStep[] }[] = [
     ],
   },
   {
+    href: "/asistente",
+    label: "Asistente",
+    steps: [
+      { target: "preguntar", title: "Pregúntale como a una persona", text: "Cuánto vendiste, por qué cambió, quién te paga más. Responde con tus pagos reales y, si sirve, con una gráfica o una hoja de Excel." },
+      { target: "adjuntar", title: "Mándale un comprobante", text: "Con este botón, pegándolo o arrastrándolo. Lo lee, lo cruza con tu banco y te dice si entró." },
+      { target: "preguntar", title: "También hace las cosas", text: "Pídele registrar un ingreso o verificar un pago. Antes de cambiar algo te muestra qué va a hacer y espera tu sí." },
+    ],
+  },
+  {
     href: "/sospechosos",
     label: "Sospechosos",
     steps: [
