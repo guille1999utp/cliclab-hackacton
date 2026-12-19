@@ -6,7 +6,7 @@ import { assistantRouter } from "./assistant/router.js";
 import { auth } from "./auth.js";
 import { config } from "./config.js";
 import { errorHandler, notFound } from "./lib/http-error.js";
-import { requireSession } from "./middleware/session.js";
+import { requireSessionOrDevice } from "./middleware/session.js";
 import { receiptsRouter } from "./receipts/router.js";
 import { accountRouter } from "./routes/account.js";
 import { dashboardRouter } from "./routes/dashboard.js";
@@ -45,10 +45,10 @@ export function createApp() {
   // Celular Android: vincularse va sin sesión y lo demás con su propio token.
   app.use("/api/v1", phoneRouter);
 
-  // Rutas con sesión: el panel.
+  // Rutas con sesión: el panel, o el celular con su token.
   app.use(
     "/api/v1",
-    requireSession,
+    requireSessionOrDevice,
     accountRouter,
     dashboardRouter,
     paymentsRouter,
