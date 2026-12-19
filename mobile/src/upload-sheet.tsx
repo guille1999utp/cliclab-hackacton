@@ -12,9 +12,9 @@ import { Button, Icon, IconTile, Sheet, useToast, type IconShape } from "./ui";
 
 const t = texts.upload;
 
-type Option = { icon: IconShape; title: string; hint: string; testID: string; pick: () => Promise<ReceiptFile | null | "denied"> };
+type Option = { icon: IconShape; title: string; hint: string; testID: string; pick: () => Promise<ReceiptFile | null | "denied" | "notImage"> };
 
-const extensionFor = (mimeType: string): string => (mimeType === "application/pdf" ? "pdf" : mimeType.split("/")[1] ?? "jpg");
+const extensionFor = (mimeType: string): string => mimeType.split("/")[1] ?? "jpg";
 
 const fromImage = (result: ImagePicker.ImagePickerResult): ReceiptFile | null => {
   if (result.canceled) return null;
@@ -33,12 +33,13 @@ const takePhoto = async (): Promise<ReceiptFile | null | "denied"> => {
 const pickPhoto = async (): Promise<ReceiptFile | null | "denied"> =>
   fromImage(await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.8 }));
 
-const pickFile = async (): Promise<ReceiptFile | null | "denied"> => {
-  const result = await DocumentPicker.getDocumentAsync({ type: ["image/*", "application/pdf"], copyToCacheDirectory: true });
+const pickFile = async (): Promise<ReceiptFile | null | "denied" | "notImage"> => {
+  const result = await DocumentPicker.getDocumentAsync({ type: ["image/*"], copyToCacheDirectory: true });
   if (result.canceled) return null;
   const asset = result.assets[0];
   if (asset === undefined) return null;
-  const mimeType = asset.mimeType ?? "application/octet-stream";
+  const mimeType = asset.mimeType ?? "";
+  if (!mimeType.startsWith("image/")) return "notImage";
   return { uri: asset.uri, name: asset.name, mimeType };
 };
 
@@ -62,7 +63,9 @@ export function UploadSheet({ visible, onClose }: { visible: boolean; onClose: (
     setBusy(true);
     try {
       const picked = await option.pick();
-      if (picked === "denied") {
+      if (picked === "notImage") {
+        toast.show(t.onlyImages, "error");
+      } else if (picked === "denied") {
         toast.show(option.testID === "upload-camera" ? t.cameraDenied : t.galleryDenied, "error");
       } else if (picked !== null) {
         setFile(picked);
@@ -79,8 +82,6 @@ export function UploadSheet({ visible, onClose }: { visible: boolean; onClose: (
     onClose();
     router.push({ pathname: "/comprobante", params: { uri: file.uri, name: file.name, mime: file.mimeType } });
   };
-
-  const isImage = file !== null && file.mimeType.startsWith("image/");
 
   return (
     <Sheet visible={visible} onClose={onClose} testID="upload-sheet">
@@ -109,17 +110,7 @@ export function UploadSheet({ visible, onClose }: { visible: boolean; onClose: (
       ) : (
         <>
           <View style={styles.preview} testID="upload-preview">
-            {isImage ? (
-              <Image source={{ uri: file.uri }} style={styles.image} resizeMode="contain" />
-            ) : (
-              <View style={styles.pdf}>
-                <IconTile icon={File01Icon} />
-                <Text style={tipo.cuerpoMedio} numberOfLines={2}>
-                  {file.name}
-                </Text>
-                <Text style={tipo.detalle}>{t.pdfPreview}</Text>
-              </View>
-            )}
+            <Image source={{ uri: file.uri }} style={styles.image} resizeMode="contain" />
           </View>
           <Button label={t.send} onPress={send} testID="upload-send" />
           <Button label={t.other} onPress={() => setFile(null)} testID="upload-other" variant="quiet" compact />
@@ -143,5 +134,4 @@ const styles = StyleSheet.create({
   optionText: { flex: 1, gap: 2 },
   preview: { backgroundColor: color.paper, borderRadius: radio.campo, overflow: "hidden", height: 360 },
   image: { width: "100%", height: "100%" },
-  pdf: { flex: 1, alignItems: "center", justifyContent: "center", gap: espacio.s, padding: espacio.l },
 });

@@ -165,7 +165,55 @@ const makePayments = () => {
   });
 };
 
-const panel = { payments: makePayments(), receipts: 0, open: true };
+const panel = { payments: makePayments(), receipts: 0, open: true, forcedOutcome: null, uploads: [] };
+
+const RECEIPT_LIMIT = Number(process.env.MOCK_RECEIPT_LIMIT ?? 10 * 1024 * 1024);
+const OUTCOMES = ["VERIFIED", "PENDING", "ATTACHED", "DUPLICATE", "DUPLICATE_MAYBE", "WRONG_DESTINATION", "REJECTED"];
+
+const sniff = (bytes) => {
+  if (bytes.length < 12) return "unknown";
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "jpeg";
+  if (bytes[0] === 0x89 && bytes.toString("ascii", 1, 4) === "PNG") return "png";
+  if (bytes.toString("ascii", 0, 4) === "RIFF" && bytes.toString("ascii", 8, 12) === "WEBP") return "webp";
+  if (bytes.toString("ascii", 0, 4) === "GIF8") return "gif";
+  if (bytes.toString("ascii", 4, 8) === "ftyp") return "heic";
+  return "unknown";
+};
+
+const newReceiptPayment = (status) => {
+  panel.receipts += 1;
+  const occurredAt = new Date().toISOString();
+  const payment = {
+    id: `pay_r${panel.receipts}`, status, origin: "WHATSAPP", amount: 100, occurredAt, payerName: "Kev** Jul*** Ace****",
+    reference: "M08315252", bankLabel: "Nequi", accountLabel: "Nequi", destinationLast4: "6546",
+    reportedByPhone: null, reportedByName: "Mock", verifiedAt: status === "VERIFIED" ? occurredAt : null, createdAt: occurredAt, receiptUrl: null,
+  };
+  panel.payments.unshift({ ...payment, notices: [] });
+  return payment;
+};
+
+const receiptVerdict = (outcome) => {
+  const base = { payment: null, amount: null, title: null, text: null, tip: null, certain: true, destination: null };
+  const { notices: _notices, ...original } = panel.payments.find((item) => item.status === "VERIFIED") ?? panel.payments[0];
+  switch (outcome) {
+    case "REJECTED":
+      return {
+        ...base, outcome, title: "Eso no es un comprobante", text: "No veo el monto ni el número de una transferencia.",
+        tip: "Mándame la pantalla donde el banco confirma el envío",
+      };
+    case "WRONG_DESTINATION":
+      return { ...base, outcome, amount: 85000, destination: "Bancolombia *9921" };
+    case "DUPLICATE":
+    case "DUPLICATE_MAYBE":
+      return { ...base, outcome: "DUPLICATE", payment: original, amount: original.amount, certain: outcome === "DUPLICATE" };
+    case "ATTACHED":
+      return { ...base, outcome, payment: original, amount: original.amount };
+    default: {
+      const payment = newReceiptPayment(outcome);
+      return { ...base, outcome, payment, amount: payment.amount };
+    }
+  }
+};
 
 const SUSPICIOUS = () => [
   { id: "sus_1", kind: "DUPLICATE", status: "OPEN", amount: 125930, payerName: "Tienda Olymar", reference: "M0831", bankLabel: "Bancolombia", occurredAt: panel.payments[0].occurredAt, attemptedAt: new Date().toISOString(), paymentId: "pay_001" },
@@ -268,26 +316,25 @@ const panelRoutes = (req, res, method, path, query) => {
   }
   if (method === "POST" && path === "/api/v1/receipts") {
     if (!panelGuard(req, res)) return true;
+    const contentType = req.headers["content-type"] ?? "(sin tipo)";
+    const chunks = [];
     let size = 0;
+    let tooLarge = false;
     req.on("data", (chunk) => {
       size += chunk.length;
+      if (size > RECEIPT_LIMIT) tooLarge = true;
+      else chunks.push(chunk);
     });
     req.on("end", () => {
-      panel.receipts += 1;
-      const id = `pay_r${panel.receipts}`;
-      const occurredAt = new Date().toISOString();
-      panel.payments.unshift({
-        id, status: "PENDING", origin: "WHATSAPP", amount: 100, occurredAt, payerName: "Kev** Jul*** Ace****",
-        reference: "M08315252", bankLabel: "Nequi", accountLabel: "Nequi", destinationLast4: "6546",
-        reportedByPhone: null, reportedByName: null, verifiedAt: null, createdAt: occurredAt, receiptUrl: null, notices: [],
-      });
-      console.log(`[receipts] comprobante recibido (${size} bytes)`);
-      setTimeout(() => {
-        send(res, 200, {
-          status: "PENDING", paymentId: id, amount: 100, occurredAt, payerName: "Kev** Jul*** Ace****",
-          reference: "M08315252", destination: "@Davi3226340546", message: null,
-        });
-      }, 1500);
+      const head = Buffer.concat(chunks).subarray(0, 12);
+      const kind = sniff(head);
+      const record = { at: new Date().toISOString(), contentType, size, kind };
+      panel.uploads.push(record);
+      console.log(`[receipts] ${size} bytes · ${contentType} · ${kind}`);
+      if (tooLarge) return error(res, 413, "IMAGE_TOO_LARGE", "La imagen pesa más de 10 MB.");
+      if (size === 0) return error(res, 400, "IMAGE_MISSING", "No llegó ninguna imagen.");
+      const outcome = panel.forcedOutcome ?? (kind === "unknown" || kind === "gif" ? "REJECTED" : "PENDING");
+      setTimeout(() => send(res, 200, receiptVerdict(outcome)), 1500);
     });
     return true;
   }
@@ -387,6 +434,17 @@ const routes = {
     send(res, 200, { open: panel.open });
   },
 
+  "POST /__receipt": async (req, res) => {
+    const body = await readJson(req);
+    const outcome = body?.outcome ?? null;
+    if (outcome !== null && !OUTCOMES.includes(outcome)) return error(res, 400, "INVALID_OUTCOME", `outcome debe ser uno de ${OUTCOMES.join(", ")} o null.`);
+    panel.forcedOutcome = outcome;
+    console.log(`[receipts] outcome forzado: ${outcome ?? "ninguno"}`);
+    send(res, 200, { outcome });
+  },
+
+  "GET /__receipts": async (_req, res) => send(res, 200, { count: panel.uploads.length, items: panel.uploads }),
+
   "POST /__unpair": async (_req, res) => {
     state.paired = false;
     state.device = null;
@@ -403,6 +461,8 @@ const routes = {
     panel.payments = makePayments();
     panel.receipts = 0;
     panel.open = true;
+    panel.forcedOutcome = null;
+    panel.uploads = [];
     send(res, 204);
   },
 };

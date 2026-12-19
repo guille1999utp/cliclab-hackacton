@@ -1,10 +1,13 @@
 import {
   Alert02Icon,
-  CancelCircleIcon,
+  ArrowDataTransferHorizontalIcon,
   CheckmarkCircle02Icon,
   Clock01Icon,
+  Copy01Icon,
   File01Icon,
   HashtagIcon,
+  HelpCircleIcon,
+  Image01Icon,
   UserIcon,
   Wallet01Icon,
 } from "@hugeicons/core-free-icons";
@@ -14,20 +17,71 @@ import { StyleSheet, Text, View } from "react-native";
 import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 
 import { formatBogotaLong, formatCop } from "../src/format";
-import { PanelError, uploadReceipt, type ReceiptResult, type ReceiptStatus } from "../src/panel-api";
+import { PanelError, uploadReceipt, type Payment, type ReceiptResult } from "../src/panel-api";
 import { color, espacio, estado, radio, tiempo, tipo } from "../src/tema";
-import { texts } from "../src/texts";
+import { paymentStatusLabel, texts } from "../src/texts";
 import { Badge, Button, Card, DataRow, Divider, Icon, IconTile, Rise, Screen, softHaptic, type IconShape, type StatusTone } from "../src/ui";
 import { ease } from "../src/ui/motion";
 
 const t = texts.upload;
 const CREEP_MS = 400;
 
-const LOOK: Record<ReceiptStatus, { icon: IconShape; tone: StatusTone; badge: string }> = {
-  VERIFIED: { icon: CheckmarkCircle02Icon, tone: "green", badge: "Verificado" },
-  PENDING: { icon: Clock01Icon, tone: "amber", badge: "Pendiente" },
-  NOT_FOUND: { icon: CancelCircleIcon, tone: "gray", badge: "No confirmado" },
-  SUSPICIOUS: { icon: Alert02Icon, tone: "red", badge: "Sospechoso" },
+type Verdict = { icon: IconShape; tone: StatusTone; badge: string; title: string; body: string; tip: string | null };
+
+const r = t.results;
+
+const verdictFor = (result: ReceiptResult): Verdict => {
+  switch (result.outcome) {
+    case "VERIFIED":
+      return { icon: CheckmarkCircle02Icon, tone: "green", ...r.VERIFIED, tip: null };
+    case "PENDING":
+      return { icon: Clock01Icon, tone: "amber", ...r.PENDING, tip: null };
+    case "ATTACHED": {
+      const status = result.payment !== null ? paymentStatusLabel(result.payment.status, result.payment.origin) : null;
+      return { icon: Image01Icon, tone: status?.tone ?? "green", ...r.ATTACHED, badge: status?.label ?? r.ATTACHED.badge, tip: null };
+    }
+    case "DUPLICATE":
+      return { icon: Copy01Icon, tone: "red", ...(result.certain ? r.DUPLICATE : r.DUPLICATE_MAYBE), tip: null };
+    case "WRONG_DESTINATION":
+      return {
+        icon: ArrowDataTransferHorizontalIcon,
+        tone: "red",
+        title: r.WRONG_DESTINATION.title,
+        body: result.destination !== null ? r.WRONG_DESTINATION.bodyTo(result.destination) : r.WRONG_DESTINATION.body,
+        badge: r.WRONG_DESTINATION.badge,
+        tip: null,
+      };
+    case "REJECTED":
+      return {
+        icon: HelpCircleIcon,
+        tone: "gray",
+        title: result.title ?? r.REJECTED.title,
+        body: result.text ?? r.REJECTED.body,
+        badge: r.REJECTED.badge,
+        tip: result.tip !== null ? `${result.tip}.` : null,
+      };
+  }
+};
+
+const destinationOf = (payment: Payment): string => {
+  const last4 = payment.destinationLast4 !== null ? `*${payment.destinationLast4}` : null;
+  return [payment.accountLabel, last4].filter((part): part is string => part !== null).join(" ") || "–";
+};
+
+const failureText = (cause: unknown): string => {
+  if (!(cause instanceof PanelError)) return t.failed;
+  switch (cause.code) {
+    case "UNAVAILABLE":
+      return texts.panel.unavailable;
+    case "NETWORK":
+      return texts.errors.network;
+    case "TOO_LARGE":
+      return t.tooLarge;
+    case "EMPTY":
+      return t.empty;
+    default:
+      return t.failed;
+  }
 };
 
 const TONE_BG: Record<StatusTone, { bg: string; fg: string }> = {
@@ -73,13 +127,7 @@ export default function ReceiptScreen() {
       setTimeout(() => setPhase({ kind: "done", result }), tiempo.entrada);
     } catch (cause) {
       clearInterval(creep);
-      const message =
-        cause instanceof PanelError && cause.code === "UNAVAILABLE"
-          ? texts.panel.unavailable
-          : cause instanceof PanelError && cause.code === "NETWORK"
-            ? texts.errors.network
-            : t.failed;
-      setPhase({ kind: "failed", message });
+      setPhase({ kind: "failed", message: failureText(cause) });
     }
   }, [advance, params.mime, params.name, params.uri, progress]);
 
@@ -125,9 +173,9 @@ export default function ReceiptScreen() {
   }
 
   const { result } = phase;
-  const look = LOOK[result.status];
-  const copy = t.results[result.status];
-  const tone = TONE_BG[look.tone];
+  const verdict = verdictFor(result);
+  const tone = TONE_BG[verdict.tone];
+  const { payment } = result;
 
   return (
     <Screen
@@ -135,10 +183,10 @@ export default function ReceiptScreen() {
       footer={
         <View style={styles.footer}>
           <Button label={t.understood} onPress={() => router.back()} testID="receipt-ok" />
-          {result.paymentId !== null ? (
+          {payment !== null ? (
             <Button
-              label={t.seeDetail}
-              onPress={() => router.replace({ pathname: "/pago/[id]", params: { id: result.paymentId ?? "" } })}
+              label={result.outcome === "DUPLICATE" ? t.seeOriginal : t.seeDetail}
+              onPress={() => router.replace({ pathname: "/pago/[id]", params: { id: payment.id } })}
               testID="receipt-detail"
               variant="quiet"
               compact
@@ -149,35 +197,50 @@ export default function ReceiptScreen() {
     >
       <Rise index={0} style={styles.top}>
         <View style={[styles.round, { backgroundColor: tone.bg }]}>
-          <Icon icon={look.icon} tint={tone.fg} />
+          <Icon icon={verdict.icon} tint={tone.fg} />
         </View>
         <Text style={[tipo.titulo, styles.centerText]} testID="receipt-title" accessibilityRole="header">
-          {copy.title}
+          {verdict.title}
         </Text>
-        <Text style={[tipo.cuerpo, styles.centerText, styles.soft]}>{result.message ?? copy.body}</Text>
+        <Text style={[tipo.cuerpo, styles.centerText, styles.soft]} testID="receipt-text">
+          {verdict.body}
+        </Text>
+        {verdict.tip !== null ? <Text style={[tipo.detalle, styles.centerText]}>{verdict.tip}</Text> : null}
       </Rise>
 
       <Rise index={1} style={styles.top}>
-        <Text style={tipo.detalle}>{t.amountLabel}</Text>
-        <Text style={tipo.monto} testID="receipt-amount">
-          {result.amount !== null ? formatCop(result.amount) : "–"}
-        </Text>
+        {result.amount !== null ? (
+          <>
+            <Text style={tipo.detalle}>{t.amountLabel}</Text>
+            <Text style={tipo.monto} testID="receipt-amount">
+              {formatCop(result.amount)}
+            </Text>
+          </>
+        ) : null}
         <View>
-          <Badge label={look.badge} tone={look.tone} testID="receipt-status" />
+          <Badge label={verdict.badge} tone={verdict.tone} testID="receipt-status" />
         </View>
       </Rise>
 
-      <Rise index={2}>
-        <Card style={styles.card}>
-          <DataRow icon={Clock01Icon} label={t.date} value={formatBogotaLong(result.occurredAt) || "–"} />
-          <Divider />
-          <DataRow icon={UserIcon} label={t.payer} value={result.payerName ?? texts.panel.noName} />
-          <Divider />
-          <DataRow icon={HashtagIcon} label={texts.payment.reference} value={result.reference ?? "–"} mono />
-          <Divider />
-          <DataRow icon={Wallet01Icon} label={texts.payment.destination} value={result.destination ?? "–"} />
-        </Card>
-      </Rise>
+      {payment !== null ? (
+        <Rise index={2}>
+          <Card style={styles.card}>
+            <DataRow icon={Clock01Icon} label={t.date} value={formatBogotaLong(payment.occurredAt) || "–"} />
+            <Divider />
+            <DataRow icon={UserIcon} label={t.payer} value={payment.payerName ?? texts.panel.noName} />
+            <Divider />
+            <DataRow icon={HashtagIcon} label={texts.payment.reference} value={payment.reference ?? "–"} mono />
+            <Divider />
+            <DataRow icon={Wallet01Icon} label={texts.payment.destination} value={destinationOf(payment)} />
+          </Card>
+        </Rise>
+      ) : result.destination !== null ? (
+        <Rise index={2}>
+          <Card style={styles.card}>
+            <DataRow icon={Wallet01Icon} label={texts.payment.destination} value={result.destination} />
+          </Card>
+        </Rise>
+      ) : null}
     </Screen>
   );
 }

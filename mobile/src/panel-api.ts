@@ -1,7 +1,7 @@
 import { BANKS } from "./banks";
 import { getServerUrl, loadPairing } from "./pairing";
 
-export type PanelErrorCode = "UNAVAILABLE" | "NOT_FOUND" | "CONFLICT" | "NETWORK" | "SERVER";
+export type PanelErrorCode = "UNAVAILABLE" | "NOT_FOUND" | "CONFLICT" | "NETWORK" | "SERVER" | "TOO_LARGE" | "EMPTY";
 
 export class PanelError extends Error {
   readonly code: PanelErrorCode;
@@ -56,17 +56,17 @@ export type Suspicious = {
   paymentId: string | null;
 };
 
-export type ReceiptStatus = "VERIFIED" | "PENDING" | "NOT_FOUND" | "SUSPICIOUS";
+export type ReceiptOutcome = "VERIFIED" | "PENDING" | "ATTACHED" | "DUPLICATE" | "WRONG_DESTINATION" | "REJECTED";
 
 export type ReceiptResult = {
-  status: ReceiptStatus;
-  paymentId: string | null;
+  outcome: ReceiptOutcome;
+  payment: Payment | null;
   amount: number | null;
-  occurredAt: string | null;
-  payerName: string | null;
-  reference: string | null;
+  title: string | null;
+  text: string | null;
+  tip: string | null;
+  certain: boolean;
   destination: string | null;
-  message: string | null;
 };
 
 export type ReceiptFile = { uri: string; name: string; mimeType: string };
@@ -85,6 +85,8 @@ const errorFor = (status: number): PanelError => {
   if (status === 401 || status === 403) return new PanelError("UNAVAILABLE");
   if (status === 404) return new PanelError("NOT_FOUND");
   if (status === 409) return new PanelError("CONFLICT");
+  if (status === 413) return new PanelError("TOO_LARGE");
+  if (status === 400) return new PanelError("EMPTY");
   return new PanelError("SERVER");
 };
 
@@ -240,34 +242,34 @@ export const getSuspicious = async (): Promise<Suspicious[]> => {
   }));
 };
 
-const RECEIPT_STATUSES: readonly ReceiptStatus[] = ["VERIFIED", "PENDING", "NOT_FOUND", "SUSPICIOUS"];
+const RECEIPT_OUTCOMES: readonly ReceiptOutcome[] = ["VERIFIED", "PENDING", "ATTACHED", "DUPLICATE", "WRONG_DESTINATION", "REJECTED"];
 
 const parseReceipt = (value: unknown): ReceiptResult => {
   if (!isRecord(value)) throw new PanelError("SERVER");
-  const status = RECEIPT_STATUSES.find((item) => item === value.status);
-  if (status === undefined) throw new PanelError("SERVER");
+  const outcome = RECEIPT_OUTCOMES.find((item) => item === value.outcome);
+  if (outcome === undefined) throw new PanelError("SERVER");
   return {
-    status,
-    paymentId: str(value.paymentId),
+    outcome,
+    payment: parsePayment(value.payment),
     amount: num(value.amount),
-    occurredAt: str(value.occurredAt),
-    payerName: str(value.payerName),
-    reference: str(value.reference),
+    title: str(value.title),
+    text: str(value.text),
+    tip: str(value.tip),
+    certain: value.certain !== false,
     destination: str(value.destination),
-    message: str(value.message),
   };
 };
 
-/** Proposed contract: POST /api/v1/receipts, multipart with the field `file`. */
+/** POST /api/v1/receipts: the body is the image itself, streamed from its local uri. */
 export const uploadReceipt = async (file: ReceiptFile, onProgress: (fraction: number) => void): Promise<ReceiptResult> => {
   const [baseUrl, authorization] = await Promise.all([getServerUrl(), authHeader()]);
-  const form = new FormData();
-  form.append("file", { uri: file.uri, name: file.name, type: file.mimeType } as unknown as Blob);
+  const body: { uri: string } = { uri: file.uri };
   return new Promise<ReceiptResult>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", `${baseUrl}/api/v1/receipts`);
     xhr.setRequestHeader("Authorization", authorization);
     xhr.setRequestHeader("Accept", "application/json");
+    xhr.setRequestHeader("Content-Type", file.mimeType);
     xhr.timeout = UPLOAD_TIMEOUT_MS;
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable && event.total > 0) onProgress(event.loaded / event.total);
@@ -285,6 +287,6 @@ export const uploadReceipt = async (file: ReceiptFile, onProgress: (fraction: nu
     };
     xhr.onerror = () => reject(new PanelError("NETWORK"));
     xhr.ontimeout = () => reject(new PanelError("NETWORK"));
-    xhr.send(form);
+    xhr.send(body);
   });
 };
