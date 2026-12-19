@@ -2,13 +2,14 @@ import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
-type Variant = "primary" | "lime" | "soft" | "ghost" | "danger";
+type Variant = "primary" | "lime" | "soft" | "card" | "ghost" | "danger";
 type Size = "md" | "lg" | "sm";
 
 const VARIANT: Record<Variant, string> = {
   primary: "bg-ink text-paper hover:bg-ink/85",
   lime: "bg-lime text-ink hover:bg-lime-deep",
   soft: "bg-ink/6 text-ink hover:bg-ink/10",
+  card: "bg-card text-ink hover:bg-card/85",
   ghost: "text-ink hover:bg-ink/6",
   danger: "bg-danger/8 text-danger hover:bg-danger/14",
 };

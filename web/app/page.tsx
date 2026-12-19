@@ -5,8 +5,9 @@ import { Backdrop } from "@/components/fx/backdrop";
 import { BlurText } from "@/components/fx/blur-text";
 import { SessionRedirect } from "@/components/publico/session-redirect";
 import { VerdictDemo } from "@/components/publico/verdict-demo";
-import { ButtonLink } from "@/components/ui/button";
+import { buttonClass, ButtonLink } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
+import { OpenBot } from "@/components/ui/open-bot";
 import { APP_NAME } from "@/lib/config";
 
 export default function HomePage() {
@@ -27,10 +28,11 @@ export default function HomePage() {
             <p className="mt-6 max-w-md animate-rise text-lg leading-relaxed text-pretty [animation-delay:380ms] sm:text-xl">
               Tus clientes te muestran el comprobante. Nosotros le preguntamos al banco y te decimos si puedes entregar.
             </p>
-            <div className="mt-8 animate-rise [animation-delay:500ms]">
+            <div className="mt-8 flex animate-rise flex-wrap gap-3 [animation-delay:500ms]">
               <ButtonLink href="/entrar" size="lg">
                 Empezar
               </ButtonLink>
+              <OpenBot className={buttonClass("card", "lg")} />
             </div>
           </div>
           <VerdictDemo />

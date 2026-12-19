@@ -1,14 +1,14 @@
 "use client";
 
-import { ArrowUpRight01Icon, MoneyReceive02Icon, WhatsappIcon } from "@hugeicons/core-free-icons";
+import { ArrowUpRight01Icon, MoneyReceive02Icon } from "@hugeicons/core-free-icons";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ButtonLink } from "@/components/ui/button";
+import { buttonClass } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { CountUp } from "@/components/ui/money";
+import { OpenBot } from "@/components/ui/open-bot";
 import { EmptyState, LoadError, Skeleton } from "@/components/ui/states";
 import { cn } from "@/lib/cn";
-import { botUrl } from "@/lib/config";
 import { bogotaDay, firstName, formatLongDay } from "@/lib/format";
 import { useUrlState } from "@/lib/hooks";
 import { useDashboard, useMe } from "@/lib/queries";
@@ -76,13 +76,7 @@ export function DashboardView() {
             <EmptyState
               icon={MoneyReceive02Icon}
               title="Todavía no hay pagos"
-              action={
-                botUrl ? (
-                  <ButtonLink href={botUrl} target="_blank" variant="lime">
-                    <Icon icon={WhatsappIcon} /> Abrir WhatsApp
-                  </ButtonLink>
-                ) : null
-              }
+              action={<OpenBot className={buttonClass("lime")} />}
             >
               Cuando tu cajero mande el primer comprobante al bot, aparece aquí.
             </EmptyState>

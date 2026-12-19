@@ -73,7 +73,7 @@ Solo modo claro. El modo oscuro no entra hoy.
 | `inkFaint` | `#8A8590` | Solo el texto de ejemplo dentro de un campo |
 | `indigo` | `#4F3DD6` | Logo, borde del campo activo, enlaces |
 | `lime` | `#E0FF98` | El acento |
-| `violet` `lilac` `peach` `sky` | `#9C93E8` `#BFB8FF` `#FFDDC4` `#D1F3F5` | Solo dentro de los fondos degradados |
+| `violet` `lilac` `peach` `sky` | `#9C93E8` `#BFB8FF` `#FFDDC4` `#D1F3F5` | Detalles de apoyo. Los fondos degradados ya vienen hechos, en tonos más claros |
 | `danger` | `#BE123C` | Desvincular y errores de un campo |
 
 **Estados** (los mismos del panel y del bot):
@@ -204,7 +204,7 @@ Presionado: se encoge a 0,97 en 120 ms. Apagado: opacidad 0,45 y sin toque. Carg
 
 ## 8. Pantalla por pantalla
 
-**`/vincular`.** `fondo-marca.jpg` cubre toda la pantalla. El texto va sobre la parte clara de arriba; lo que caiga sobre el violeta de abajo va dentro de una caja `paper`, como la ayuda del código. Al abrir se enfoca el campo, y el botón queda visible encima del teclado.
+**`/vincular`.** `fondo-marca.jpg` cubre toda la pantalla. El texto va sobre la parte clara de arriba; la ayuda del código va en una caja `paper`. El degradado es suave a propósito: no lo subas de color. Al abrir se enfoca el campo, y el botón queda visible encima del teclado.
 
 **`/permisos`.** `fondo-suave.jpg` detrás, tarjetas blancas encima. Va primero la de notificaciones. Cuando un permiso se activa, la tarjeta cambia el botón por la insignia **Activo** ahí mismo, sin reordenarse. **Seguir** queda fijo abajo.
 

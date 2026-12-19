@@ -1,11 +1,11 @@
-import { Cancel01Icon, Tick02Icon, WhatsappIcon } from "@hugeicons/core-free-icons";
+import { Cancel01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
 import { ReceiptSample } from "@/components/publico/receipt-sample";
-import { ButtonLink } from "@/components/ui/button";
+import { buttonClass } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
-import { botUrl } from "@/lib/config";
+import { OpenBot } from "@/components/ui/open-bot";
 
 export const metadata: Metadata = { title: "Cómo mandar el comprobante", description: "Qué tiene que verse en la foto para que podamos confirmar el pago." };
 
@@ -40,11 +40,9 @@ export default function ReceiptHelpPage() {
         <Checklist title="Así sí" items={YES} icon={Tick02Icon} className="bg-lime" />
         <Checklist title="Así no" items={NO} icon={Cancel01Icon} className="bg-peach" />
       </div>
-      {botUrl ? (
-        <ButtonLink href={botUrl} size="lg" className="mt-8 w-full sm:w-auto">
-          <Icon icon={WhatsappIcon} /> Abrir WhatsApp
-        </ButtonLink>
-      ) : null}
+      <div className="mt-8 grid sm:block">
+        <OpenBot className={buttonClass("primary", "lg")} />
+      </div>
     </main>
   );
 }

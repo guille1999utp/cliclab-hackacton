@@ -104,7 +104,7 @@ Un paso a la vez, a pantalla completa, con transición de desenfoque entre pasos
 
 - Botón **Empezar** → `POST /onboarding`. Mientras guarda: spinner **dentro** del botón y botón deshabilitado.
 - `409 PHONE_TAKEN` → error bajo el campo: «Ese número ya está en otro negocio».
-- Al terminar → `/inicio` con un aviso: «Listo. Escríbele «hola» al bot desde tu WhatsApp para probar.» y el número del bot con botón **Abrir WhatsApp** (`https://wa.me/<número del bot>?text=hola`).
+- Al terminar → `/inicio` con un aviso: «Listo. Escríbele «hola» al bot desde tu WhatsApp para probar.» y el número del bot con botón **Abrir WhatsApp** (`ui/open-bot.tsx`: en celular abre el chat; en computador muestra un QR para abrirlo desde el celular).
 
 ### 5.3 `/inicio` Tablero
 

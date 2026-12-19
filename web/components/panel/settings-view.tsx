@@ -1,18 +1,19 @@
 "use client";
 
-import { Delete02Icon, GoogleIcon, SmartPhone01Icon, UserAdd01Icon, WhatsappIcon } from "@hugeicons/core-free-icons";
+import { Delete02Icon, GoogleIcon, SmartPhone01Icon, UserAdd01Icon } from "@hugeicons/core-free-icons";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { BankDot, BankPicker, hasPartialDigits, toAccounts, useBankColor, type BankSelection } from "@/components/ui/bank-picker";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { Button, buttonClass, ButtonLink } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icon";
 import { Modal } from "@/components/ui/modal/modal";
+import { OpenBot } from "@/components/ui/open-bot";
 import { Skeleton } from "@/components/ui/states";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toast";
 import { errorText } from "@/lib/api";
 import { connectGmail } from "@/lib/auth-client";
-import { botUrl, DEV_TOOLS } from "@/lib/config";
+import { DEV_TOOLS } from "@/lib/config";
 import { maskPhone, timeAgo } from "@/lib/format";
 import { useNow } from "@/lib/hooks";
 import { cleanMobile, isMobile, spaceMobile } from "@/lib/phone";
@@ -279,11 +280,7 @@ function MembersSection() {
       action={
         <>
           <AddMember />
-          {botUrl ? (
-            <ButtonLink href={botUrl} target="_blank" variant="soft">
-              <Icon icon={WhatsappIcon} /> Abrir WhatsApp
-            </ButtonLink>
-          ) : null}
+          <OpenBot className={buttonClass("soft")} />
         </>
       }
     >

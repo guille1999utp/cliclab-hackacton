@@ -1,10 +1,11 @@
 "use client";
 
-import { Mail01Icon, SmartPhone01Icon } from "@hugeicons/core-free-icons";
+import { Mail01Icon, SmartPhone01Icon, WhatsappIcon } from "@hugeicons/core-free-icons";
 import type { IconSvgElement } from "@hugeicons/react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Icon } from "@/components/ui/icon";
+import { OpenBot } from "@/components/ui/open-bot";
 import { toast } from "@/components/ui/toast";
 import { connectGmail } from "@/lib/auth-client";
 import { cn } from "@/lib/cn";
@@ -57,6 +58,9 @@ export function ConnectionPills({ gmail, phones }: Pick<Dashboard, "gmail" | "ph
           )}
         </Content>
       </Link>
+      <OpenBot className={pill("off")}>
+        <Content icon={WhatsappIcon}>Abrir el bot</Content>
+      </OpenBot>
     </div>
   );
 }
