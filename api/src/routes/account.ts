@@ -15,7 +15,7 @@ const name = (label: string) => z.string({ error: `Escribe ${label}.` }).trim().
 const phone = z.string({ error: "Escribe el número de WhatsApp." }).transform((value, ctx) => {
   const normalized = normalizePhone(value);
   if (!normalized) {
-    ctx.addIssue({ code: "custom", message: "Escribe un celular de 10 dígitos que empiece por 3." });
+    ctx.addIssue({ code: "custom", message: "Revisa el celular y el país." });
     return z.NEVER;
   }
   return normalized;

@@ -75,6 +75,12 @@
   to { transform: none; }
 }
 
+/* Barra de scroll: pulgar violeta y sin carril. La portada dibuja la suya (PageScrollbar). */
+@media (hover: hover) and (pointer: fine) {
+  html { scrollbar-color: rgb(79 61 214 / 0.55) transparent; }
+  html:has([data-page-scrollbar]) { scrollbar-width: none; }
+}
+
 /* Scroll suave de la portada (Lenis). */
 html.lenis, html.lenis body { height: auto; }
 

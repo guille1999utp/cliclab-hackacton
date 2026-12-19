@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
 import { Backdrop } from "@/components/fx/backdrop";
 import { BlurText } from "@/components/fx/blur-text";
+import { PageScrollbar } from "@/components/fx/page-scrollbar";
 import { SmoothScroll } from "@/components/fx/smooth-scroll";
 import { BotPhone } from "@/components/publico/bot-phone";
 import { PaymentTrail } from "@/components/publico/payment-trail";
@@ -21,9 +22,10 @@ export default function HomePage() {
     <div className="bg-paper">
       <SessionRedirect />
       <SmoothScroll />
-      <header className="sticky top-0 z-30 h-0">
+      <PageScrollbar />
+      <header className="pointer-events-none sticky top-0 z-30 h-0">
         <div className="px-3 pt-3 sm:pt-4">
-          <div className="glass mx-auto flex h-15 items-center justify-between gap-5 rounded-[1.5rem] pr-2 pl-4 backdrop-blur-lg backdrop-saturate-[1.8] md:w-fit lg:gap-8">
+          <div className="glass pointer-events-auto mx-auto flex h-15 items-center justify-between gap-5 rounded-[1.5rem] pr-2 pl-4 backdrop-blur-lg backdrop-saturate-[1.8] md:w-fit lg:gap-8">
             <Logo animated />
             <nav aria-label="Esta página" className="hidden items-center text-[0.95rem] font-medium md:flex">
               <a href="#como-funciona" className="rounded-xl px-3.5 py-2.5 transition-colors duration-200 hover:bg-card/60">Cómo funciona</a>
@@ -36,8 +38,9 @@ export default function HomePage() {
       </header>
 
       <section className="relative isolate overflow-x-clip">
-        <Backdrop className="-z-10 [mask-image:linear-gradient(to_bottom,black_45%,transparent)]" />
-        <div className="mx-auto grid max-w-[120rem] gap-x-10 gap-y-12 px-5 pt-28 sm:px-8 lg:h-[clamp(40rem,100dvh,max(52rem,min(84dvh,60rem)))] lg:grid-cols-[minmax(0,1fr)_24rem] lg:px-[5vw] lg:pt-24 xl:grid-cols-[minmax(0,1fr)_28rem] 2xl:grid-cols-[minmax(0,1fr)_31rem]">
+        {/* Pasa del borde de la pantalla y se apaga detrás de la sección que sigue. */}
+        <Backdrop className="-bottom-56 -z-10 [mask-image:linear-gradient(to_bottom,black_calc(100%-17rem),transparent)]" />
+        <div className="mx-auto grid max-w-[120rem] gap-x-10 gap-y-12 px-5 pt-28 sm:px-8 lg:h-[clamp(40rem,100dvh,76rem)] lg:grid-cols-[minmax(0,1fr)_24rem] lg:px-[5vw] lg:pt-24 xl:grid-cols-[minmax(0,1fr)_28rem] 2xl:grid-cols-[minmax(0,1fr)_31rem]">
           <div className="self-center lg:pb-24">
             <h1 className="font-display text-[clamp(4.5rem,min(12vw,25svh),14rem)] leading-[0.86] font-bold tracking-[-0.06em]">
               <span className="block whitespace-nowrap">

@@ -8,6 +8,7 @@ import { Field } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icon";
 import { Modal } from "@/components/ui/modal/modal";
 import { OpenBot } from "@/components/ui/open-bot";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { Skeleton } from "@/components/ui/states";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toast";
@@ -16,7 +17,7 @@ import { connectGmail } from "@/lib/auth-client";
 import { DEV_TOOLS } from "@/lib/config";
 import { maskPhone, timeAgo } from "@/lib/format";
 import { useNow } from "@/lib/hooks";
-import { cleanMobile, isMobile, spaceMobile } from "@/lib/phone";
+import { isMobile, PHONE_ERROR } from "@/lib/phone";
 import { useAccounts, useAddAccount, useAddMember, useBanks, useDevices, useMe, useMembers, useRemoveAccount, useRemoveDevice, useToggleMember, useUpdateBusiness } from "@/lib/queries";
 import type { Business } from "@/lib/types";
 import { PairDevice } from "./pair-device";
@@ -321,7 +322,7 @@ function AddMember() {
   };
   function submit(e: FormEvent) {
     e.preventDefault();
-    if (!isMobile(phone)) return setError("Escribe un celular de 10 dígitos que empiece por 3.");
+    if (!isMobile(phone)) return setError(PHONE_ERROR);
     add.mutate({ name: name.trim(), phone, role: "CASHIER" }, { onSuccess: () => { setOpen(false); toast(`${name.trim()} ya puede mandar comprobantes`); }, onError: (err) => setError(errorText(err)) });
   }
   return (
@@ -332,7 +333,7 @@ function AddMember() {
       <Modal open={open} onOpenChange={change} title="Agregar cajero" desktop="origin" size="slim" footer={<Button type="submit" form="nuevo-cajero" disabled={name.trim().length < 2} loading={add.isPending} className="w-full">Guardar</Button>}>
         <form id="nuevo-cajero" onSubmit={submit} className="grid gap-4 pb-1">
           <Field label="Nombre" maxLength={60} placeholder="Yurani Castaño" value={name} onChange={(e) => setName(e.target.value)} />
-          <Field label="WhatsApp" prefix="+57" type="tel" inputMode="tel" placeholder="300 123 4567" value={spaceMobile(phone)} onChange={(e) => { setPhone(cleanMobile(e.target.value)); setError(null); }} error={error} />
+          <PhoneInput label="WhatsApp" value={phone} onChange={(v) => { setPhone(v); setError(null); }} error={error} />
         </form>
       </Modal>
     </>

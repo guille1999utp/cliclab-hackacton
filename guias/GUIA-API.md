@@ -249,7 +249,7 @@ Todos detrás de `requireSession`. El negocio siempre sale de la sesión. Valida
 | Ruta | Detalle |
 | --- | --- |
 | `GET /me` | también `gmail.connected` y `gmail.lastSyncAt` |
-| `POST /onboarding` | normaliza el WhatsApp: quita todo lo que no sea dígito; si son 10 dígitos que empiezan por 3, antepone `57`. `409 PHONE_TAKEN` si el número ya es de otro negocio. Crea `Business` + `Member` `OWNER` + cuentas |
+| `POST /onboarding` | normaliza el WhatsApp con `normalizePhone` (celular de cualquier país, en dígitos con indicativo; sin indicativo se asume Colombia). `409 PHONE_TAKEN` si el número ya es de otro negocio. Crea `Business` + `Member` `OWNER` + cuentas |
 | `GET /dashboard?date=` | el día por defecto es **hoy en Bogotá**. `received` = suma de `VERIFIED`. `byHour` agrupa por hora de Bogotá. `phones` = cuántos `Device` sin revocar y el `lastEventAt` más reciente. Todo lo calcula el API: el panel no suma nada |
 | `GET /payments` | filtros: `status` (`VERIFIED`, `PENDING`, `NOT_FOUND`, `UNCONFIRMED` = PENDING+BANK), `q` (nombre, referencia o monto exacto), `from`/`to` (días en Bogotá). Orden `occurredAt desc`. `pageSize` por defecto 12, máximo 50. `totals` se calcula sobre **todo** el filtro, no solo la página |
 | `GET /payments/:id` | con sus `notices` y `suspicious`, y `receiptUrl = /api/v1/payments/:id/receipt` si tiene imagen |

@@ -1,6 +1,6 @@
 "use client";
 
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "@/components/ui/toast";
 import { api, errorText } from "./api";
 import type {
@@ -10,7 +10,8 @@ import type {
 const LIVE = 5_000;
 const SLOW = 30_000;
 
-export const useMe = () => useQuery({ queryKey: ["me"], queryFn: () => api.get<Me>("/me"), refetchInterval: SLOW });
+export const meQuery = queryOptions({ queryKey: ["me"], queryFn: () => api.get<Me>("/me") });
+export const useMe = () => useQuery({ ...meQuery, refetchInterval: SLOW });
 export const useBanks = () => useQuery({ queryKey: ["banks"], queryFn: () => api.get<Bank[]>("/banks"), staleTime: Infinity });
 export const useDashboard = (date: string) => useQuery({ queryKey: ["dashboard", date], queryFn: () => api.get<Dashboard>(`/dashboard?date=${date}`), refetchInterval: LIVE });
 
