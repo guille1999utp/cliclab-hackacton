@@ -29,9 +29,15 @@ export type Payment = {
   verifiedAt: string | null;
 };
 
-export type Notice = { id: string; channel: string; bankLabel: string | null; receivedAt: string | null };
+export type Notice = { id: string; channel: string; bankLabel: string | null; receivedAt: string | null; excerpt: string | null };
 
-export type PaymentDetail = Payment & { notices: Notice[]; suspiciousCount: number };
+export type PaymentDetail = Payment & {
+  notices: Notice[];
+  suspiciousCount: number;
+  createdAt: string | null;
+  reportedByName: string | null;
+  receiptUrl: string | null;
+};
 
 export type Dashboard = {
   received: number;
@@ -165,7 +171,7 @@ const parseNotice = (value: unknown): Notice | null => {
   const id = str(value.id);
   const channel = str(value.channel);
   if (id === null || channel === null) return null;
-  return { id, channel, bankLabel: str(value.bankLabel), receivedAt: str(value.receivedAt) };
+  return { id, channel, bankLabel: str(value.bankLabel), receivedAt: str(value.receivedAt), excerpt: str(value.excerpt) };
 };
 
 const getUnconfirmedAmount = async (day: string): Promise<number> => {
@@ -218,7 +224,21 @@ export const getPayment = async (id: string): Promise<PaymentDetail> => {
     ? payload.notices.map(parseNotice).filter((item): item is Notice => item !== null)
     : [];
   const suspiciousCount = Array.isArray(payload.suspicious) ? payload.suspicious.length : 0;
-  return { ...payment, notices, suspiciousCount };
+  return {
+    ...payment,
+    notices,
+    suspiciousCount,
+    createdAt: str(payload.createdAt),
+    reportedByName: str(payload.reportedByName),
+    receiptUrl: str(payload.receiptUrl),
+  };
+};
+
+export type ImageSource = { uri: string; headers: Record<string, string> };
+
+export const receiptSource = async (receiptUrl: string): Promise<ImageSource> => {
+  const [baseUrl, authorization] = await Promise.all([getServerUrl(), authHeader()]);
+  return { uri: `${baseUrl}${receiptUrl}`, headers: { Authorization: authorization } };
 };
 
 export const approvePayment = async (id: string): Promise<Payment> => {

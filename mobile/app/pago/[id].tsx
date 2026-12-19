@@ -1,6 +1,8 @@
 import {
   BankIcon,
+  Cancel01Icon,
   CheckmarkCircle02Icon,
+  Tick02Icon,
   Clock01Icon,
   HashtagIcon,
   Mail01Icon,
@@ -10,12 +12,12 @@ import {
   Wallet01Icon,
 } from "@hugeicons/core-free-icons";
 import { router, useLocalSearchParams } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { ActivityIndicator, Image, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { formatBogotaDateTime, formatBogotaLong, formatCop } from "../../src/format";
-import { PanelError, approvePayment, getPayment, type PaymentDetail } from "../../src/panel-api";
-import { color, espacio, estado, tipo } from "../../src/tema";
+import { PanelError, approvePayment, getPayment, receiptSource, type ImageSource, type PaymentDetail } from "../../src/panel-api";
+import { color, espacio, estado, radio, tipo } from "../../src/tema";
 import { paymentStatusLabel, texts } from "../../src/texts";
 import {
   Badge,
@@ -52,11 +54,77 @@ const phraseFor = (payment: PaymentDetail): string => {
 };
 
 const destinationOf = (payment: PaymentDetail): string => {
-  const last4 = payment.destinationLast4 !== null ? `*${payment.destinationLast4}` : null;
+  const last4 =
+    payment.destinationLast4 !== null && !(payment.accountLabel ?? "").includes(payment.destinationLast4)
+      ? `*${payment.destinationLast4}`
+      : null;
   return [payment.accountLabel, last4].filter((part): part is string => part !== null).join(" ") || "–";
 };
 
 type LoadState = "loading" | "ready" | "unavailable" | "missing" | "error";
+
+function Moment({ title, time, done, last = false, children }: { title: string; time: string | null; done: boolean; last?: boolean; children?: ReactNode }) {
+  return (
+    <View style={styles.moment}>
+      <View style={styles.rail}>
+        <View style={[styles.dot, done ? styles.dotDone : styles.dotOpen]}>
+          {done ? <Icon icon={Tick02Icon} small tint={color.lime} /> : null}
+        </View>
+        {last ? null : <View style={styles.railLine} />}
+      </View>
+      <View style={[styles.momentBody, last ? null : styles.momentGap]}>
+        <View style={styles.momentHead}>
+          <Text style={[tipo.cuerpoMedio, styles.momentTitle]}>{title}</Text>
+          {time !== null ? <Text style={tipo.detalle}>{formatBogotaDateTime(time)}</Text> : null}
+        </View>
+        {children}
+      </View>
+    </View>
+  );
+}
+
+function ReceiptImage({ url }: { url: string }) {
+  const [source, setSource] = useState<ImageSource | null>(null);
+  const [state, setState] = useState<"loading" | "ok" | "error">("loading");
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    receiptSource(url)
+      .then((next) => alive && setSource(next))
+      .catch(() => alive && setState("error"));
+    return () => {
+      alive = false;
+    };
+  }, [url]);
+
+  if (state === "error") return <Text style={tipo.detalle} testID="payment-receipt-error">{t.receiptFailed}</Text>;
+
+  return (
+    <>
+      <Pressable
+        onPress={() => state === "ok" && setOpen(true)}
+        style={styles.receiptBox}
+        accessibilityRole="imagebutton"
+        accessibilityLabel={t.receiptOpen}
+        testID="payment-receipt"
+      >
+        {source !== null ? (
+          <Image source={source} style={styles.receiptImage} resizeMode="contain" onLoad={() => setState("ok")} onError={() => setState("error")} />
+        ) : null}
+        {state === "loading" ? <ActivityIndicator style={StyleSheet.absoluteFill} color={color.inkSoft} /> : null}
+      </Pressable>
+      <Modal visible={open} onRequestClose={() => setOpen(false)} animationType="fade" transparent statusBarTranslucent>
+        <View style={styles.viewer}>
+          {source !== null ? <Image source={source} style={styles.viewerImage} resizeMode="contain" /> : null}
+          <Pressable onPress={() => setOpen(false)} style={styles.viewerClose} accessibilityRole="button" accessibilityLabel={t.receiptClose} testID="payment-receipt-close">
+            <Icon icon={Cancel01Icon} tint={color.ink} />
+          </Pressable>
+        </View>
+      </Modal>
+    </>
+  );
+}
 
 export default function PaymentScreen() {
   const params = useLocalSearchParams<{ id: string }>();
@@ -188,6 +256,43 @@ export default function PaymentScreen() {
                 </Text>
               ) : null}
             </Rise>
+
+            <Rise index={4} style={styles.section}>
+              <Text style={[tipo.insignia, styles.overline]}>{t.timelineTitle.toUpperCase()}</Text>
+              <Card style={styles.timeline} testID="payment-timeline">
+                {payment.origin !== "BANK" ? (
+                  <Moment title={t.receiptReceived} time={payment.createdAt} done>
+                    <Text style={tipo.detalle}>{t.receiptFrom(payment.origin, payment.reportedByName)}</Text>
+                  </Moment>
+                ) : null}
+                {payment.notices.map((notice) => (
+                  <Moment key={notice.id} title={t.noticeBy(t.noticeChannels[notice.channel] ?? notice.channel)} time={notice.receivedAt} done>
+                    {notice.excerpt !== null ? (
+                      <Text style={[tipo.detalle, styles.excerpt]} testID={`payment-excerpt-${notice.id}`}>
+                        {notice.excerpt}
+                      </Text>
+                    ) : null}
+                  </Moment>
+                ))}
+                <Moment
+                  title={payment.status === "VERIFIED" && payment.notices.length === 0 ? t.approvedByHand : (status?.label ?? "")}
+                  time={payment.status === "VERIFIED" ? payment.verifiedAt : null}
+                  done={payment.status === "VERIFIED"}
+                  last
+                />
+              </Card>
+            </Rise>
+
+            <Rise index={5} style={styles.section}>
+              <Text style={[tipo.insignia, styles.overline]}>{t.receiptTitle.toUpperCase()}</Text>
+              {payment.receiptUrl !== null ? (
+                <ReceiptImage url={payment.receiptUrl} />
+              ) : (
+                <Text style={tipo.detalle} testID="payment-receipt-none">
+                  {payment.origin === "BANK" ? t.receiptNone : t.receiptNotSaved}
+                </Text>
+              )}
+            </Rise>
           </>
         )}
       </Screen>
@@ -216,4 +321,31 @@ const styles = StyleSheet.create({
   channelText: { flex: 1, gap: 2 },
   noNotice: { paddingVertical: espacio.m },
   sheetText: { color: color.inkSoft, marginBottom: espacio.s },
+  timeline: { paddingVertical: espacio.l, gap: 0 },
+  moment: { flexDirection: "row", gap: espacio.m },
+  rail: { alignItems: "center", width: 24 },
+  dot: { width: 24, height: 24, borderRadius: radio.insignia, alignItems: "center", justifyContent: "center" },
+  dotDone: { backgroundColor: color.ink },
+  dotOpen: { borderWidth: 2, borderColor: color.line, backgroundColor: color.paper },
+  railLine: { flex: 1, width: 2, backgroundColor: color.line, marginVertical: 2 },
+  momentBody: { flex: 1, gap: espacio.xs },
+  momentGap: { paddingBottom: espacio.l },
+  momentHead: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: espacio.s },
+  momentTitle: { flex: 1 },
+  excerpt: { backgroundColor: color.paper, borderRadius: radio.campo, paddingHorizontal: espacio.m, paddingVertical: espacio.s, marginTop: espacio.xs },
+  receiptBox: { height: 360, borderRadius: radio.panel, backgroundColor: color.line, overflow: "hidden" },
+  receiptImage: { width: "100%", height: "100%" },
+  viewer: { flex: 1, backgroundColor: color.ink, justifyContent: "center" },
+  viewerImage: { width: "100%", height: "86%" },
+  viewerClose: {
+    position: "absolute",
+    top: espacio.xxl,
+    right: espacio.l,
+    width: 48,
+    height: 48,
+    borderRadius: radio.insignia,
+    backgroundColor: color.paper,
+    alignItems: "center",
+    justifyContent: "center",
+  },
 });
