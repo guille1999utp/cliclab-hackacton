@@ -97,6 +97,7 @@ export const texts = {
   panel: {
     hello: "Hola",
     todayIn: "Hoy entró",
+    todaySplit: (verified: string, unconfirmed: string) => `${verified} verificado · ${unconfirmed} sin confirmar`,
     todayCount: (count: number) =>
       count === 0 ? "Todavía nada hoy" : count === 1 ? "1 pago hoy" : `${count} pagos hoy`,
     phoneMissingTitle: "Falta tu celular",

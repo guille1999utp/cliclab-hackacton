@@ -35,6 +35,8 @@ export type PaymentDetail = Payment & { notices: Notice[]; suspiciousCount: numb
 
 export type Dashboard = {
   received: number;
+  verified: number;
+  unconfirmed: number;
   count: number;
   suspicious: number;
   recent: Payment[];
@@ -166,6 +168,12 @@ const parseNotice = (value: unknown): Notice | null => {
   return { id, channel, bankLabel: str(value.bankLabel), receivedAt: str(value.receivedAt) };
 };
 
+const getUnconfirmedAmount = async (day: string): Promise<number> => {
+  const payload = await call(`/payments?status=UNCONFIRMED&from=${day}&to=${day}&pageSize=1`);
+  if (!isRecord(payload) || !isRecord(payload.totals)) return 0;
+  return num(payload.totals.amount) ?? 0;
+};
+
 export const getDashboard = async (): Promise<Dashboard> => {
   const payload = await call("/dashboard");
   if (!isRecord(payload)) throw new PanelError("SERVER");
@@ -173,8 +181,13 @@ export const getDashboard = async (): Promise<Dashboard> => {
   const kpis = isRecord(payload.kpis) ? payload.kpis : {};
   const gmail = isRecord(payload.gmail) ? payload.gmail : {};
   const phones = isRecord(payload.phones) ? payload.phones : {};
+  const verified = num(totals.received) ?? 0;
+  const day = str(payload.date);
+  const unconfirmed = day === null ? 0 : await getUnconfirmedAmount(day);
   return {
-    received: num(totals.received) ?? 0,
+    received: verified + unconfirmed,
+    verified,
+    unconfirmed,
     count: num(totals.count) ?? 0,
     suspicious: num(kpis.suspicious) ?? 0,
     recent: parsePayments(payload.recent),

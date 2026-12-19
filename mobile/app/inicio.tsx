@@ -174,6 +174,11 @@ export default function HomeScreen() {
             <Text style={tipo.detalle} testID="home-today-count">
               {dashboard !== null ? t.todayCount(dashboard.count) : panelState === "unavailable" ? t.unavailable : " "}
             </Text>
+            {dashboard !== null && dashboard.unconfirmed > 0 ? (
+              <Text style={tipo.detalle} testID="home-today-split">
+                {t.todaySplit(formatCop(dashboard.verified), formatCop(dashboard.unconfirmed))}
+              </Text>
+            ) : null}
           </Card>
         </Rise>
 
