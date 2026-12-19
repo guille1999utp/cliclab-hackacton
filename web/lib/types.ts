@@ -67,6 +67,21 @@ export interface Payment {
   receiptUrl: string | null;
 }
 
+/** Lo que responde `POST /receipts` al subir un comprobante desde el panel. */
+export interface ReceiptVerdict {
+  outcome: "VERIFIED" | "PENDING" | "DUPLICATE" | "WRONG_DESTINATION" | "ATTACHED" | "REJECTED";
+  /** El pago que quedó, o el original si está repetido. */
+  payment: Payment | null;
+  amount: number | null;
+  /** Solo en `REJECTED`: por qué no sirvió la imagen. */
+  title: string | null;
+  text: string | null;
+  tip: string | null;
+  /** `false`: se parece a otro pago, pero no es seguro que sea el mismo. */
+  certain: boolean;
+  destination: string | null;
+}
+
 /** Plata que acaba de entrar, lista para anunciarse. */
 export interface Incoming {
   id: string;

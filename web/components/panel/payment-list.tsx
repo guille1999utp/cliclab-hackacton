@@ -15,6 +15,9 @@ import type { Payment } from "@/lib/types";
 const bogotaDate = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" });
 const when = (iso: string) => (bogotaDate.format(new Date(iso)) === bogotaDay() ? formatTime(iso) : formatBogota(iso));
 
+/** Marco de una lista: tarjeta blanca, y en el celular de borde a borde y solo con líneas. */
+export const listPanel = "max-sm:-mx-4 sm:overflow-hidden sm:rounded-panel sm:bg-card";
+
 /**
  * Filas de pagos. En el celular, dos líneas; en escritorio, columnas. La fila
  * que llega mientras miras entra enfocándose y con un destello lima: es el

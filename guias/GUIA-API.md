@@ -99,7 +99,7 @@ Commit: `Esqueleto del API con esquema y contratos`.
 
 ### 6.1 El job `gmailSync`
 
-- Corre cada `GMAIL_SYNC_SECONDS` (10). Recorre los `Business` con Gmail conectado, de a uno.
+- Corre cada `GMAIL_SYNC_SECONDS` (1). Lee a la vez todos los `Business` con Gmail conectado; si un buzón falla, descansa 5 s y va doblando hasta 2 min. En tu computador sube el número: si tu API local lee el correo antes que el publicado, el panel publicado se entera 2 s después.
 - **Candado** en memoria por job: si la vuelta anterior sigue corriendo, esta se salta.
 - Por negocio:
   1. Token con `getAccessToken`.
@@ -256,6 +256,7 @@ Todos detrás de `requireSession`. El negocio siempre sale de la sesión. Valida
 | `POST /payments/:id/approve` | solo `PENDING` o `NOT_FOUND`. Queda `VERIFIED`, cierra sus intentos `NOT_FOUND` como `RESOLVED`. Emite `payment.verified` con `via: "manual"` |
 | `GET /suspicious` | `totals.amount` = suma de los montos de los intentos `OPEN` |
 | `POST /suspicious/:id/resolve` | `RESOLVED` (era legítimo) o `DISMISSED` (descartado), con nota opcional |
+| `POST /receipts` | comprobante subido desde el panel. El cuerpo es la imagen (máx. 10 MB). Responde `{ outcome, payment, amount, title, text, tip, certain, destination }` con `outcome`: `VERIFIED`, `PENDING`, `DUPLICATE`, `WRONG_DESTINATION`, `ATTACHED` o `REJECTED`. Pasa por `receipts/review.ts`, el mismo camino del bot |
 | `GET /live` | Server-Sent Events. En `notice.income` manda `{ id, amount, payerName, bankLabel }`; en `payment.verified` y `payment.not_found`, `null`. Se renueva cada 100 s |
 | `GET /notices/incoming` | ingresos guardados después de `after` y recibidos hace 10 min o menos. Sin `after` solo devuelve el cursor |
 | `GET /notices` | incluye los `IGNORED` con su `kind`, para mostrar qué se descartó y por qué |

@@ -15,6 +15,7 @@ import { liveRouter } from "./routes/live.js";
 import { noticesRouter } from "./routes/notices.js";
 import { paymentsRouter } from "./routes/payments.js";
 import { suspiciousRouter } from "./routes/suspicious.js";
+import { uploadRouter } from "./routes/upload.js";
 import { whatsappRouter } from "./whatsapp/router.js";
 
 export function createApp() {
@@ -56,6 +57,7 @@ export function createApp() {
     liveRouter,
     devicesRouter,
     receiptsRouter,
+    uploadRouter,
     assistantRouter,
   );
 

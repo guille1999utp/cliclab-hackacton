@@ -16,7 +16,7 @@ import { formatBogota } from "@/lib/format";
 import { useUrlState } from "@/lib/hooks";
 import { useGmailSync, useMe, useNotices } from "@/lib/queries";
 import type { BankNotice, NoticeChannel, NoticeKind } from "@/lib/types";
-import { PaymentListSkeleton } from "./payment-list";
+import { listPanel, PaymentListSkeleton } from "./payment-list";
 
 const CHANNEL: Record<NoticeChannel, { icon: IconSvgElement; label: string }> = {
   EMAIL: { icon: Mail01Icon, label: "Llegó por correo" },
@@ -45,14 +45,16 @@ export function NoticesView() {
   return (
     <div className="grid grid-cols-1 gap-4 pt-2">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <Tabs label="Avisos" value={tab} onChange={(v) => url.set({ ver: v === "income" ? null : "descartados", pagina: null })} options={[{ value: "income", label: "Pagos recibidos" }, { value: "ignored", label: "Descartados" }]} />
+        <div data-tour="filtro">
+          <Tabs label="Avisos" value={tab} onChange={(v) => url.set({ ver: v === "income" ? null : "descartados", pagina: null })} options={[{ value: "income", label: "Pagos recibidos" }, { value: "ignored", label: "Descartados" }]} />
+        </div>
         {me.data?.gmail.connected ? (
           <Button loading={sync.isPending} onClick={() => sync.mutate(undefined, { onSuccess: () => toast("Listo, revisamos tu correo") })}>
             <Icon icon={RefreshIcon} /> Revisar ahora
           </Button>
         ) : null}
       </div>
-      <section className={cn("overflow-hidden rounded-panel bg-card transition-opacity duration-300", isPlaceholderData && "opacity-50")}>
+      <section data-tour="lista" className={cn(listPanel, "transition-opacity duration-300", isPlaceholderData && "opacity-50")}>
         {isError && !data ? (
           <LoadError onRetry={refetch} />
         ) : !data ? (

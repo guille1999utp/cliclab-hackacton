@@ -21,7 +21,7 @@ export async function notFoundSweep(businessId?: string): Promise<void> {
     where: {
       businessId,
       status: "PENDING",
-      origin: "WHATSAPP",
+      origin: { in: ["WHATSAPP", "MANUAL"] },
       createdAt: { lt: new Date(now - config.NOT_FOUND_AFTER_MINUTES * MINUTE_MS), gt: new Date(now - 2 * DAY_MS) },
       business: {
         notices: { some: { receivedAt: { gte: new Date(now - 30 * DAY_MS) } } },

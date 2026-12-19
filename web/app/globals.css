@@ -53,6 +53,16 @@
     0%, 100% { opacity: 1; }
     50% { opacity: 0.45; }
   }
+  --animate-scan: scan 1.5s ease-in-out infinite alternate;
+  --animate-fade: fade 0.35s ease-out both;
+
+  @keyframes scan {
+    from { transform: translateY(-60%); }
+    to { transform: translateY(240%); }
+  }
+  @keyframes fade {
+    from { opacity: 0; }
+  }
   @keyframes speak {
     0%, 100% { transform: scaleY(0.3); }
     50% { transform: scaleY(1); }

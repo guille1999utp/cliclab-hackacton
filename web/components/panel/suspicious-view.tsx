@@ -17,6 +17,7 @@ import { formatBogota, maskPhone } from "@/lib/format";
 import { useUrlState } from "@/lib/hooks";
 import { useResolve, useSuspicious } from "@/lib/queries";
 import type { SuspiciousAttempt } from "@/lib/types";
+import { StatusGuide } from "./status-guide";
 
 export function SuspiciousView() {
   const url = useUrlState();
@@ -26,7 +27,7 @@ export function SuspiciousView() {
 
   return (
     <div className="grid grid-cols-1 gap-4 pt-2">
-      <dl className="grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-[1fr_1fr_1.6fr]">
+      <dl data-tour="totales" className="grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-[1fr_1fr_1.6fr]">
         {data ? (
           <>
             <Total label="Intentos abiertos">
@@ -47,7 +48,11 @@ export function SuspiciousView() {
           </>
         )}
       </dl>
-      <Tabs label="Estado" value={tab} onChange={(v) => url.set({ estado: v === "OPEN" ? null : "resueltos" })} options={[{ value: "OPEN", label: "Abiertos" }, { value: "RESOLVED,DISMISSED", label: "Resueltos" }]} />
+      <div data-tour="estados" className="flex flex-wrap items-center justify-between gap-2">
+        <Tabs label="Estado" value={tab} onChange={(v) => url.set({ estado: v === "OPEN" ? null : "resueltos" })} options={[{ value: "OPEN", label: "Abiertos" }, { value: "RESOLVED,DISMISSED", label: "Resueltos" }]} />
+        <StatusGuide of="suspicious" />
+      </div>
+      <div data-tour="lista">
       {!data ? (
         <div className="grid gap-4 xl:grid-cols-2">
           <Skeleton className="h-60 rounded-panel" />
@@ -70,6 +75,7 @@ export function SuspiciousView() {
           </EmptyState>
         </div>
       )}
+      </div>
     </div>
   );
 }

@@ -22,6 +22,7 @@ import { useSignOut } from "@/lib/use-sign-out";
 import { LiveMoney } from "./live-money";
 import { NAV, type NavItem } from "./nav";
 import { SoundButton } from "./sound-button";
+import { TourButton } from "./tour";
 
 /**
  * Barra lateral en escritorio, barra de abajo en el celular, y la guarda de sesión.
@@ -72,14 +73,15 @@ export function PanelShell({ known, children }: { known: boolean; children: Reac
 
       <div className={cn("transition-[padding] duration-300 ease-out-expo", collapsed ? "lg:pl-20" : "lg:pl-64")}>
         <header className="sticky top-0 z-30 bg-paper/85 backdrop-blur-md">
-          <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3 sm:px-6 lg:px-8">
+          <div className="mx-auto flex max-w-7xl items-center gap-2 px-4 sm:gap-3 py-3 sm:px-6 lg:px-8">
             <Button variant="soft" onClick={toggle} aria-label={collapsed ? "Expandir la barra lateral" : "Contraer la barra lateral"} className="hidden w-11 px-0 lg:inline-flex">
               <Icon icon={SidebarLeftIcon} />
             </Button>
             <div className="min-w-0 flex-1">
-              <h1 className="truncate font-display text-3xl leading-tight font-bold tracking-[-0.04em]">{current?.label}</h1>
+              <h1 className="truncate font-display text-[clamp(1.375rem,6.4vw,1.875rem)] leading-tight font-bold tracking-[-0.04em]">{current?.label}</h1>
               <p className="hidden truncate text-sm text-ink-soft sm:block">{current?.description}</p>
             </div>
+            <TourButton />
             <SoundButton />
             <div className="lg:hidden">{me.data ? <AccountButton me={me.data} compact /> : <Skeleton className="size-11 rounded-full" />}</div>
           </div>

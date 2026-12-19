@@ -32,7 +32,7 @@ export function SoundButton() {
 
   return (
     <>
-      <Button variant="soft" onClick={press} aria-label={label} title={label} className="relative w-11 px-0 sm:w-auto sm:px-4">
+      <Button data-tour="sonido" variant="soft" onClick={press} aria-label={label} title={label} className="relative w-11 px-0 sm:w-auto sm:px-4">
         {status === "speaking" ? <Bars /> : <Icon icon={on ? VolumeHighIcon : VolumeOffIcon} />}
         <span className="hidden sm:inline">{label}</span>
         {status === "blocked" ? <span className="absolute -top-0.5 -right-0.5 size-3 rounded-full bg-danger ring-2 ring-paper" /> : null}

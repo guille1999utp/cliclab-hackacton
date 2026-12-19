@@ -33,7 +33,7 @@ export function PaymentDetailModal() {
   const { data, isError, refetch } = usePayment(id ?? shown);
 
   return (
-    <Modal open={Boolean(id)} onOpenChange={(open) => !open && url.set({ detalle: null })} title="Detalle del pago" desktop="origin" size="default">
+    <Modal open={Boolean(id)} onOpenChange={(open) => !open && url.set({ detalle: null })} title="Detalle del pago" desktop="side" mobile="fullscreen">
       {data ? <Detail payment={data} /> : isError ? <LoadError onRetry={refetch} /> : <DetailSkeleton />}
     </Modal>
   );
@@ -46,7 +46,7 @@ function Detail({ payment: p }: { payment: PaymentDetail }) {
   const source =
     p.origin === "BANK" && notice
       ? `Aviso del banco por ${CHANNEL[notice.channel]} a las ${formatTime(notice.receivedAt)}`
-      : `Comprobante por WhatsApp${p.reportedByName ? ` de ${p.reportedByName}` : ""} a las ${formatTime(p.createdAt)}`;
+      : `Comprobante ${p.origin === "MANUAL" ? "subido desde el panel" : "por WhatsApp"}${p.reportedByName ? ` ${p.origin === "MANUAL" ? "por" : "de"} ${p.reportedByName}` : ""} a las ${formatTime(p.createdAt)}`;
 
   return (
     <div className="grid gap-6 pb-2">

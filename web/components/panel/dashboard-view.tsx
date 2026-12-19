@@ -15,7 +15,7 @@ import { useDashboard, useMe } from "@/lib/queries";
 import { ConnectionPills } from "./connection-pills";
 import { HourChart } from "./hour-chart";
 import { PaymentDetailModal } from "./payment-detail";
-import { PaymentList, PaymentListSkeleton } from "./payment-list";
+import { listPanel, PaymentList, PaymentListSkeleton } from "./payment-list";
 
 export function DashboardView() {
   const today = bogotaDay();
@@ -33,11 +33,11 @@ export function DashboardView() {
             {me.data?.business?.name}, {formatLongDay()}
           </p>
         </div>
-        {data ? <ConnectionPills gmail={data.gmail} phones={data.phones} /> : <Skeleton className="h-11 w-72 rounded-2xl" />}
+        {data ? <div data-tour="conexiones"><ConnectionPills gmail={data.gmail} phones={data.phones} /></div> : <Skeleton className="h-11 w-72 rounded-2xl" />}
       </div>
 
       {data ? (
-        <div className="grid grid-cols-3 gap-2.5 sm:gap-4 lg:grid-cols-[1.7fr_1fr_1fr_1fr]">
+        <div data-tour="kpis" className="grid grid-cols-3 gap-2.5 sm:gap-4 lg:grid-cols-[1.7fr_1fr_1fr_1fr]">
           <Kpi href="/pagos?estado=VERIFIED" label="Entró hoy" note={`${data.kpis.verified} ${data.kpis.verified === 1 ? "pago verificado" : "pagos verificados"}`} main>
             <CountUp value={data.totals.received} money />
           </Kpi>
@@ -61,7 +61,7 @@ export function DashboardView() {
       )}
 
       <div className="grid items-start gap-4 xl:grid-cols-[1.15fr_1fr]">
-        <section className="overflow-hidden rounded-panel bg-card">
+        <section data-tour="lista" className={cn("min-w-0", listPanel)}>
           <div className="flex items-center justify-between px-4 pt-5 pb-3 sm:px-6">
             <h2 className="font-display text-xl font-semibold tracking-tight">Lo último que entró</h2>
             <Link href="/pagos" className="group -mr-2 inline-flex h-11 items-center gap-1 px-2 text-sm font-medium">

@@ -17,18 +17,35 @@ const GIVE_UP_MS = 60 * MINUTE_MS;
 
 const senders = [...new Set(banks.flatMap((b) => b.emailSenders))].join(" OR ");
 
-const running = new Map<string, Promise<void>>();
+/** «Revisado hace…» no necesita más precisión, y así no se escribe cada segundo. */
+const STAMP_MS = 15_000;
+/** Si Gmail pide calma, ese negocio descansa. Se dobla con cada fallo seguido. */
+const REST_MS = 5_000;
+const MAX_REST_MS = 2 * MINUTE_MS;
 
-/** Una vuelta del job: todos los negocios con Gmail conectado, de a uno. */
+const running = new Map<string, Promise<void>>();
+const resting = new Map<string, { until: number; ms: number }>();
+
+/**
+ * Una vuelta del job, cada segundo: todos los negocios con Gmail conectado a la vez,
+ * para que un buzón lento no atrase a los demás. Cada vuelta gasta 5 de las 250
+ * unidades por segundo que Gmail da a cada usuario.
+ */
 export async function syncAllGmail(): Promise<void> {
   if (!gmailConfigured) return;
   const businesses = await prisma.business.findMany({ where: { owner: { accounts: { some: gmailAccount } } }, select: { id: true } });
   for (const { id } of businesses) {
-    try {
-      await syncGmail(id);
-    } catch (err) {
-      console.error(`[job:gmailSync] negocio ${id}: ${errorTag(err)}`);
-    }
+    const rest = resting.get(id);
+    if (running.has(id) || (rest && rest.until > Date.now())) continue;
+    // Sin esperar: la vuelta del próximo segundo salta los que sigan leyendo.
+    syncGmail(id).then(
+      () => resting.delete(id),
+      (err) => {
+        const ms = Math.min(rest ? rest.ms * 2 : REST_MS, MAX_REST_MS);
+        resting.set(id, { until: Date.now() + ms, ms });
+        console.error(`[job:gmailSync] negocio ${id}: ${errorTag(err)}`);
+      },
+    );
   }
 }
 
@@ -52,14 +69,19 @@ async function syncOnce(businessId: string): Promise<void> {
   try {
     const gmail = await gmailFor(account);
     let { gmailEmail, gmailCursorAt } = business;
+    const lastSync = business.gmailLastSyncAt;
+    let stale = !lastSync || Date.now() - lastSync.getTime() > STAMP_MS;
     // La cuenta cambió desde la última vuelta: pudo conectar otro Gmail, y ese se lee desde cero.
-    if (!gmailEmail || !business.gmailLastSyncAt || account.updatedAt > business.gmailLastSyncAt) {
+    if (!gmailEmail || !lastSync || account.updatedAt > lastSync) {
+      stale = true;
       const { data } = await gmail.users.getProfile({ userId: "me" });
       if (gmailEmail && data.emailAddress !== gmailEmail) gmailCursorAt = null;
       gmailEmail = data.emailAddress ?? null;
     }
     const cursor = await readInbox(gmail, businessId, gmailCursorAt);
-    await prisma.business.update({ where: { id: businessId }, data: { gmailEmail, gmailCursorAt: cursor, gmailLastSyncAt: new Date() } });
+    if (stale || cursor?.getTime() !== gmailCursorAt?.getTime()) {
+      await prisma.business.update({ where: { id: businessId }, data: { gmailEmail, gmailCursorAt: cursor, gmailLastSyncAt: new Date() } });
+    }
   } catch (err) {
     if (!(err instanceof GmailAccessLostError) && !isUnauthorized(err)) throw err;
     // Sin la fila, /me y /dashboard dicen «desconectado» y el panel ofrece reconectar.
@@ -72,6 +94,7 @@ async function syncOnce(businessId: string): Promise<void> {
 async function readInbox(gmail: gmail_v1.Gmail, businessId: string, cursor: Date | null): Promise<Date | null> {
   const since = cursor ? cursor.getTime() - 2 * MINUTE_MS : Date.now() - FIRST_SYNC_MS;
   const ids = await listMessages(gmail, `from:(${senders}) after:${Math.floor(since / 1000)}`);
+  if (!ids.length) return cursor;
   const known = await prisma.bankNotice.findMany({ where: { businessId, providerId: { in: ids } }, select: { providerId: true } });
   const seen = new Set(known.map((n) => n.providerId));
   // Gmail los da del más nuevo al más viejo; se procesan al revés.

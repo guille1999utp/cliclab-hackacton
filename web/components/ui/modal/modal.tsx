@@ -70,7 +70,8 @@ import {
  * El cómo se mueve está en `./modal-motion.ts`.
  */
 
-export type ModalPresentation = "center" | "origin" | "fullscreen" | "sheet";
+/** `side`: panel pegado a la derecha, que entra deslizándose. */
+export type ModalPresentation = "center" | "origin" | "fullscreen" | "sheet" | "side";
 export type ModalSize = "mini" | "slim" | "default" | "wide" | "full";
 
 /** `leaving` = cerrado para la feature, todavía en pantalla animándose. */
@@ -348,6 +349,11 @@ function differs(a: Rect, b: Rect): boolean {
 /** Cada cuántos fotogramas se comprueba si el contenido cambió de tamaño. */
 const RESIZE_CHECK_EVERY = 6;
 
+/** Panel lateral: aire contra el borde y cuánto tarda en entrar y en salir. */
+const SIDE_GAP = 12;
+const SIDE_IN = 520;
+const SIDE_OUT = 340;
+
 export function Modal({
   open,
   onOpenChange,
@@ -546,8 +552,8 @@ export function Modal({
     // siente como que se le escapa a uno de la mano.
     if (!shell || !before || cancelRef.current || draggingRef.current) return;
     const mode = cfg.current.presentation;
-    // A pantalla completa el alto lo manda la ventana, no el contenido.
-    if (mode === "fullscreen") return;
+    // A pantalla completa o de lado, el alto lo manda la ventana, no el contenido.
+    if (mode === "fullscreen" || mode === "side") return;
 
     settle();
     const after = restRef.current;
@@ -695,6 +701,21 @@ export function Modal({
     // Hoja inferior: no morphea, sube. Nacer de un botón que puede estar en
     // la otra punta de la pantalla se lee como un tirón, no como una hoja. El
     // texto sí hace el viaje entero, por encima de la hoja que sube.
+    if (mode === "side") {
+      cancelRef.current = runTracks(
+        { x: { from: final.width + SIDE_GAP, to: 0, duration: SIDE_IN, ease: easeSheet } },
+        (v) => {
+          shell.style.translate = `${v.x}px 0`;
+        },
+        () => {
+          cancelRef.current = null;
+          clearFallback();
+          settle();
+        },
+      );
+      armFallback(SIDE_IN + 400, settleNow);
+      return;
+    }
     if (mode === "sheet") {
       cancelRef.current = runTracks(
         {
@@ -1053,6 +1074,7 @@ export function Modal({
 
   const isSheet = presentation === "sheet";
   const isFull = presentation === "fullscreen";
+  const isSide = presentation === "side";
 
   return (
     <BaseDialog.Root
@@ -1131,8 +1153,10 @@ export function Modal({
             isSheet &&
               "inset-x-0 bottom-0 max-h-[88dvh] w-full rounded-t-4xl pt-3",
             isFull && "inset-0 h-dvh w-screen max-h-none rounded-none",
+            isSide && "inset-y-3 right-3 w-[min(31rem,calc(100vw-1.5rem))] rounded-4xl",
             !isSheet &&
-              !isFull && [
+              !isFull &&
+              !isSide && [
                 "max-h-[min(85dvh,44rem)] rounded-4xl",
                 SIZE_CLASS[size],
                 // También en `origin`: si no hubiera botón del que nacer
@@ -1673,6 +1697,21 @@ function runExit(scene: ExitScene, done: () => void): TrackRun {
         shell.style.translate = `0 ${v.y}px`;
         if (backdrop) backdrop.style.opacity = String(v.dim);
         flight?.paint(v.flight);
+      },
+      onDone,
+    );
+  }
+
+  if (presentation === "side") {
+    flight?.land();
+    return runTracks(
+      {
+        x: { from: 0, to: rest.width + SIDE_GAP, duration: SIDE_OUT, ease: easeSheet },
+        dim: { from: 1, to: 0, duration: SIDE_OUT, ease: easeOut },
+      },
+      (v) => {
+        shell.style.translate = `${v.x}px 0`;
+        if (backdrop) backdrop.style.opacity = String(v.dim);
       },
       onDone,
     );

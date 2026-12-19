@@ -9,12 +9,12 @@ import { MONEY } from "@/lib/queries";
 import type { Incoming } from "@/lib/types";
 import { announce, startSound } from "@/lib/voice/sound";
 
-const FALLBACK_MS = 5_000;
+const FALLBACK_MS = 2_000;
 const RETRY_MS = 3_000;
 
 /**
  * La plata en tiempo real: llega por una conexión abierta, se anuncia y refresca el
- * panel. Además se pregunta cada 5 s, por si entró justo en un corte.
+ * panel. Además se pregunta cada 2 s, por si entró justo en un corte.
  */
 export function LiveMoney() {
   const client = useQueryClient();
@@ -30,7 +30,7 @@ export function LiveMoney() {
     let retry: ReturnType<typeof setTimeout> | undefined;
     const refresh = () => MONEY.forEach((key) => void client.invalidateQueries({ queryKey: [key] }));
 
-    /** Lo mismo llega por la conexión y por la pregunta de cada 5 s: se anuncia una vez. */
+    /** Lo mismo llega por la conexión y por la pregunta de cada 2 s: se anuncia una vez. */
     const told = new Set<string>();
     const tell = (items: Incoming[]) => {
       const fresh = items.filter((i) => !told.has(i.id));

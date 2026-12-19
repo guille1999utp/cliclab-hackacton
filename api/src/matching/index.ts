@@ -12,13 +12,13 @@ export interface ReceiptMatchInput {
   destinationLast4: string | null;
 }
 
-/** Lo que el bot le pega a un pago que ya había avisado el banco. */
+/** Lo que un comprobante le pega a un pago que ya había avisado el banco. Desde el panel va sin teléfono ni mensaje. */
 export interface ReceiptData {
   receiptSha256: string;
   receiptPath: string | null;
-  reportedByPhone: string;
+  reportedByPhone: string | null;
   reportedByName: string | null;
-  waMessageId: string;
+  waMessageId: string | null;
   payerName: string | null;
   reference: string | null;
   destinationLast4: string | null;

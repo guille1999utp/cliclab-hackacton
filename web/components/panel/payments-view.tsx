@@ -16,7 +16,9 @@ import { useUrlState } from "@/lib/hooks";
 import { usePayments } from "@/lib/queries";
 import type { PaymentFilter, PaymentPage } from "@/lib/types";
 import { PaymentDetailModal } from "./payment-detail";
-import { PaymentList, PaymentListSkeleton } from "./payment-list";
+import { listPanel, PaymentList, PaymentListSkeleton } from "./payment-list";
+import { StatusGuide } from "./status-guide";
+import { UploadReceipt } from "./upload-receipt";
 
 type StatusTab = "ALL" | PaymentFilter;
 const STATUS: { value: StatusTab; label: string }[] = [
@@ -47,16 +49,18 @@ export function PaymentsView() {
   const filtered = status !== "ALL" || Boolean(q || from || to);
 
   return (
-    <div className="grid grid-cols-1 gap-4 pt-2">
-      <Tabs label="Estado" value={status} onChange={(v) => filter({ estado: v === "ALL" ? null : v })} options={STATUS.map((s) => ({ ...s, count: s.value === "ALL" ? undefined : data?.totals.byStatus[s.value]?.count }))} />
-      <div className="flex flex-col gap-3 sm:flex-row">
+    <div className="grid grid-cols-1 gap-4 pt-2 pb-16">
+      <div data-tour="estados">
+        <Tabs label="Estado" value={status} onChange={(v) => filter({ estado: v === "ALL" ? null : v })} options={STATUS.map((s) => ({ ...s, count: s.value === "ALL" ? undefined : data?.totals.byStatus[s.value]?.count }))} />
+      </div>
+      <div data-tour="buscar" className="flex flex-col gap-3 sm:flex-row">
         <Search key={q} value={q} onChange={(v) => filter({ q: v || null })} />
         <DateRange from={from} to={to} onChange={(desde, hasta) => filter({ desde, hasta })} />
       </div>
 
-      <section className="overflow-hidden rounded-panel bg-card">
-        {data ? <Summary totals={data.totals} /> : <Skeleton className="m-6 h-12" />}
-        <div className={cn("border-t border-line transition-opacity duration-300", isPlaceholderData && "opacity-50")}>
+      <section className={listPanel}>
+        {data ? <Summary totals={data.totals} /> : <Skeleton className="mx-4 mb-5 h-16 sm:m-6" />}
+        <div data-tour="lista" className={cn("border-t border-line transition-opacity duration-300", isPlaceholderData && "opacity-50")}>
           {isError && !data ? (
             <LoadError onRetry={refetch} />
           ) : !data ? (
@@ -74,6 +78,7 @@ export function PaymentsView() {
         </div>
       </section>
       <PaymentDetailModal />
+      <UploadReceipt onSeePayment={(id) => url.set({ detalle: id }, true)} />
     </div>
   );
 }
@@ -81,15 +86,18 @@ export function PaymentsView() {
 function Summary({ totals }: { totals: PaymentPage["totals"] }) {
   const parts = (Object.keys(BAR) as PaymentFilter[]).map((key) => ({ key, amount: totals.byStatus[key]?.amount ?? 0 })).filter((p) => p.amount > 0);
   return (
-    <div className="px-4 py-5 sm:px-6">
-      <p className="flex items-baseline justify-between gap-4">
-        <span className="text-ink-soft tabular-nums">
-          {totals.count} {totals.count === 1 ? "pago" : "pagos"}
-        </span>
-        <CountUp value={totals.amount} money className="font-display text-3xl font-bold tracking-[-0.04em]" />
-      </p>
+    <div data-tour="resumen" className="px-4 pt-1 pb-5 sm:px-6 sm:pt-5">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <p>
+          <CountUp value={totals.amount} money className="block font-display text-3xl leading-none font-bold tracking-[-0.04em]" />
+          <span className="mt-1.5 block text-sm text-ink-soft tabular-nums">
+            {totals.count} {totals.count === 1 ? "pago" : "pagos"}
+          </span>
+        </p>
+        <StatusGuide of="payments" />
+      </div>
       {parts.length ? (
-        <div aria-hidden className="mt-3 flex h-1.5 gap-0.5 overflow-hidden rounded-full">
+        <div aria-hidden className="mt-4 flex h-1.5 gap-0.5 overflow-hidden rounded-full">
           {parts.map((p) => (
             <span key={p.key} className={cn("min-w-1.5 transition-[flex-grow] duration-700 ease-out-expo", BAR[p.key])} style={{ flexGrow: p.amount }} />
           ))}
