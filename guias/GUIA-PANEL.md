@@ -111,7 +111,7 @@ Un paso a la vez, a pantalla completa, con transición de desenfoque entre pasos
 Datos: `GET /dashboard?date=<hoy>` cada 5 s.
 
 **Arriba:**
-- Saludo «Hola, {nombre}», el nombre del negocio y la fecha de hoy.
+- Arriba, en el encabezado, «Hola, {nombre}» en lugar de «Inicio»; debajo, el nombre del negocio y la fecha de hoy.
 - Píldora del estado de Gmail:
   - verde «Gmail conectado · revisado hace 20 s» (`gmail.lastSyncAt`);
   - roja «Gmail desconectado», con botón **Reconectar** que vuelve a abrir el permiso de Gmail (`linkSocial`).
@@ -173,7 +173,7 @@ Paginación de 12. Clic en una fila → agrega `?detalle=<id>` a la URL y abre e
 **Detalle** (panel a la derecha; en el celular, pantalla completa). Datos: `GET /payments/:id`.
 - **Encabezado** con el color del estado en degradado suave, el monto grande y la insignia.
 - **Datos del pago:** cliente, fecha y hora, banco, referencia (con botón copiar), cuenta destino.
-- **Cómo llegó:** «Comprobante por WhatsApp de {reportedByName} a las {hora}», «Comprobante subido en el panel» o «Aviso del banco por {correo · notificación de la app del banco · SMS} a las {hora}» (según `channel`: `EMAIL`, `PUSH`, `SMS`).
+- **Cómo llegó:** «Comprobante por WhatsApp de {reportedByName} a las {hora}», «Comprobante subido desde el panel por {reportedByName} a las {hora}» o «Aviso del banco por {correo · notificación de la app del banco · SMS} a las {hora}» (según `channel`: `EMAIL`, `PUSH`, `SMS`).
 - **Quién lo confirmó** (línea de tiempo vertical):
   1. «Comprobante recibido», con hora.
   2. «Aviso del banco», con hora y el extracto del correo (`notices[].excerpt`).
