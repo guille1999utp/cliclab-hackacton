@@ -71,10 +71,10 @@ Commit: `Esqueleto del API con esquema y contratos`.
 | Qué | Dónde | Dirección |
 |---|---|---|
 | API | Railway, proyecto `sientro`, servicio `api` (raíz `/api`, arranque `npm run start:prod`, salud `/health`, región Virginia) | `https://api-production-f8d0e9ed.up.railway.app` |
-| Panel | Vercel, proyecto `cliclab-hackacton` (raíz `web`) | `https://cliclab-hackacton.vercel.app` |
+| Panel | Vercel, proyecto `cliclab-hackacton` (raíz `web`) | `https://sientro.vercel.app` |
 
 - El API se publica solo con cada cambio en `main`. `WEB_URL` y `BETTER_AUTH_URL` apuntan al dominio del panel; las demás variables son las del `.env`.
-- Vercel publica la rama `sientro` de una copia del repo. Para subir el panel: `git push vercel main:sientro`.
+- Vercel publica la rama `sientro` de una copia del repo. Para subir el panel: `git push vercel main:sientro`. El dominio anterior, `cliclab-hackacton.vercel.app`, redirige al nuevo.
 - Webhook del bot en Kapso: `https://api-production-f8d0e9ed.up.railway.app/webhooks/kapso`. La app usa esa misma dirección en `EXPO_PUBLIC_API_URL`.
 
 ## 5. Autenticación con Better Auth
