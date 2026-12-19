@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { bankForSender } from "../src/banks/catalog.js";
 import { formatCop, parseCop } from "../src/lib/money.js";
-import { normalizePhone } from "../src/lib/phone.js";
+import { maskPhone, normalizePhone } from "../src/lib/phone.js";
 import { bogotaDay, bogotaDayRange, formatBogota, toBogotaIso } from "../src/lib/time.js";
 import { withBusinessLock } from "../src/matching/lock.js";
 
@@ -61,7 +61,26 @@ describe("phone", () => {
   it("normaliza celulares colombianos", () => {
     expect(normalizePhone("300 123 4567")).toBe("573001234567");
     expect(normalizePhone("+57 300 123 4567")).toBe("573001234567");
+    expect(normalizePhone("573001234567")).toBe("573001234567");
     expect(normalizePhone("6023123456")).toBeNull();
+    expect(normalizePhone("+576023123456")).toBeNull();
+    expect(normalizePhone("+57300123456")).toBeNull();
+  });
+  it("acepta celulares de otros países", () => {
+    expect(normalizePhone("+1 201 228 3067")).toBe("12012283067");
+    expect(normalizePhone("+34 612 345 678")).toBe("34612345678");
+    expect(normalizePhone("+58 412 123 4567")).toBe("584121234567");
+    expect(normalizePhone("+999 123 456 789")).toBeNull();
+  });
+  it("deja igual el mismo celular como se marca y como lo manda WhatsApp", () => {
+    expect(normalizePhone("5215512345678")).toBe(normalizePhone("+52 55 1234 5678"));
+    expect(normalizePhone("5491123456789")).toBe(normalizePhone("+54 11 2345 6789"));
+    expect(normalizePhone("551187654321")).toBe(normalizePhone("+55 11 98765 4321"));
+    expect(normalizePhone("+55 11 98765 4321")).toBe("5511987654321");
+  });
+  it("tapa el número", () => {
+    expect(maskPhone("573001234567")).toBe("300 *** 4567");
+    expect(maskPhone("525512345678")).toBe("*** 5678");
   });
 });
 

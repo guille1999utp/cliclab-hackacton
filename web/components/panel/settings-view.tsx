@@ -2,12 +2,14 @@
 
 import { Delete02Icon, GoogleIcon, SmartPhone01Icon, UserAdd01Icon } from "@hugeicons/core-free-icons";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { BankDot, BankPicker, hasPartialDigits, toAccounts, useBankColor, type BankSelection } from "@/components/ui/bank-picker";
+import { BankLogo, useFindBank } from "@/components/ui/bank-logo";
+import { BankPicker, hasPartialDigits, toAccounts, type BankSelection } from "@/components/ui/bank-picker";
 import { Button, buttonClass, ButtonLink } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icon";
 import { Modal } from "@/components/ui/modal/modal";
 import { OpenBot } from "@/components/ui/open-bot";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { Skeleton } from "@/components/ui/states";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toast";
@@ -16,7 +18,7 @@ import { connectGmail } from "@/lib/auth-client";
 import { DEV_TOOLS } from "@/lib/config";
 import { maskPhone, timeAgo } from "@/lib/format";
 import { useNow } from "@/lib/hooks";
-import { cleanMobile, isMobile, spaceMobile } from "@/lib/phone";
+import { isMobile, PHONE_ERROR } from "@/lib/phone";
 import { useAccounts, useAddAccount, useAddMember, useBanks, useDevices, useMe, useMembers, useRemoveAccount, useRemoveDevice, useToggleMember, useUpdateBusiness } from "@/lib/queries";
 import type { Business } from "@/lib/types";
 import { PairDevice } from "./pair-device";
@@ -140,13 +142,11 @@ function GmailSection() {
       )}
       <p className="mt-5 text-sm font-medium">Bancos que reconocemos</p>
       <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-soft">
-        {banks.data
-          ?.filter((b) => b.prioridad <= 2)
-          .map((b) => (
-            <li key={b.key} className="flex items-center gap-2">
-              <BankDot color={b.color} /> {b.nombre}
-            </li>
-          ))}
+        {banks.data?.map((b) => (
+          <li key={b.key} className="flex items-center gap-2">
+            <BankLogo bank={b} size="sm" /> {b.nombre}
+          </li>
+        ))}
       </ul>
     </Section>
   );
@@ -201,8 +201,7 @@ function RemoveDevice({ id }: { id: string }) {
 
 function AccountsSection() {
   const { data } = useAccounts();
-  const banks = useBanks();
-  const color = useBankColor();
+  const findBank = useFindBank();
   const remove = useRemoveAccount();
   return (
     <Section id="cuentas" title="Dónde recibes" text="Si agregas tus cuentas, te avisamos cuando un comprobante sea de una transferencia a otra cuenta." action={<AddAccount />}>
@@ -212,9 +211,9 @@ function AccountsSection() {
         <Rows>
           {data.map((a) => (
             <li key={a.id} className="flex items-center gap-3 py-2 first:pt-0 last:pb-0">
-              <BankDot color={color(a.bankKey)} />
+              <BankLogo bank={findBank(a.bankKey)} size="lg" />
               <p className="min-w-0 flex-1 truncate">
-                <span className="font-medium">{banks.data?.find((b) => b.key === a.bankKey)?.nombre ?? a.bankKey}</span>
+                <span className="font-medium">{findBank(a.bankKey)?.nombre ?? a.bankKey}</span>
                 <span className="text-ink-soft">
                   {a.last4 ? ` termina en ${a.last4}` : ""}
                   {a.label ? `, ${a.label}` : ""}
@@ -321,7 +320,7 @@ function AddMember() {
   };
   function submit(e: FormEvent) {
     e.preventDefault();
-    if (!isMobile(phone)) return setError("Escribe un celular de 10 dígitos que empiece por 3.");
+    if (!isMobile(phone)) return setError(PHONE_ERROR);
     add.mutate({ name: name.trim(), phone, role: "CASHIER" }, { onSuccess: () => { setOpen(false); toast(`${name.trim()} ya puede mandar comprobantes`); }, onError: (err) => setError(errorText(err)) });
   }
   return (
@@ -332,7 +331,7 @@ function AddMember() {
       <Modal open={open} onOpenChange={change} title="Agregar cajero" desktop="origin" size="slim" footer={<Button type="submit" form="nuevo-cajero" disabled={name.trim().length < 2} loading={add.isPending} className="w-full">Guardar</Button>}>
         <form id="nuevo-cajero" onSubmit={submit} className="grid gap-4 pb-1">
           <Field label="Nombre" maxLength={60} placeholder="Yurani Castaño" value={name} onChange={(e) => setName(e.target.value)} />
-          <Field label="WhatsApp" prefix="+57" type="tel" inputMode="tel" placeholder="300 123 4567" value={spaceMobile(phone)} onChange={(e) => { setPhone(cleanMobile(e.target.value)); setError(null); }} error={error} />
+          <PhoneInput label="WhatsApp" value={phone} onChange={(v) => { setPhone(v); setError(null); }} error={error} />
         </form>
       </Modal>
     </>

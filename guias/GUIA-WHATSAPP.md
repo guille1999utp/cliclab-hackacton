@@ -49,7 +49,7 @@ De cada webhook saca un objeto plano. Campos que necesitas:
 
 | Campo | De dónde | Nota |
 | --- | --- | --- |
-| `from` | `message.from` | solo dígitos, sin `+` (`573001234567`) |
+| `from` | `message.from` | solo dígitos, sin `+` (`573001234567`). Para buscar el `Member`, pásalo por `normalizePhone` (`lib/phone.ts`): los números de México, Argentina y Brasil llegan distintos a como se marcan |
 | `type` | `message.type` | `image`, `document`, `text`, `audio`, `sticker`, `contacts`, otro |
 | `waMessageId` | `message.id` | para responder en hilo y para no procesar dos veces |
 | `mediaUrl`, `mimeType` | la URL de media que trae Kapso | prefiere la de Kapso: la de Meta vence rápido |

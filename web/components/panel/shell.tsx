@@ -1,27 +1,32 @@
 "use client";
 
 import { Logout03Icon, SidebarLeftIcon } from "@hugeicons/core-free-icons";
-import { useQueryClient } from "@tanstack/react-query";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { Logo, LogoMark } from "@/components/brand/logo";
+import { OnboardingFrame, OnboardingSkeleton } from "@/components/publico/onboarding-frame";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Modal } from "@/components/ui/modal/modal";
 import { LoadError, Skeleton } from "@/components/ui/states";
 import { ApiError } from "@/lib/api";
-import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/cn";
+import { rememberBusiness } from "@/lib/entry";
 import { bogotaDay } from "@/lib/format";
 import { useSidebar } from "@/lib/hooks";
 import { useDashboard, useMe } from "@/lib/queries";
 import type { Me } from "@/lib/types";
+import { useSignOut } from "@/lib/use-sign-out";
 import { NAV, type NavItem } from "./nav";
 
-/** Barra lateral en escritorio, barra de abajo en el celular, y la guarda de sesión. */
-export function PanelShell({ children }: { children: ReactNode }) {
+/**
+ * Barra lateral en escritorio, barra de abajo en el celular, y la guarda de sesión.
+ * `known`: este navegador ya vio un negocio en la cuenta. Sin eso, y hasta que el
+ * API lo confirme, se ve el esqueleto del registro y nunca el panel.
+ */
+export function PanelShell({ known, children }: { known: boolean; children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const me = useMe();
@@ -34,8 +39,15 @@ export function PanelShell({ children }: { children: ReactNode }) {
     if (unauthorized) router.replace(`/entrar?volver=${encodeURIComponent(window.location.pathname + window.location.search)}`);
     else if (noBusiness) router.replace("/bienvenida");
   }, [unauthorized, noBusiness, router]);
+  useEffect(() => {
+    if (me.data) rememberBusiness(Boolean(me.data.business));
+  }, [me.data]);
 
   const ready = Boolean(me.data?.business) && !unauthorized;
+
+  if (!ready && (noBusiness || !known)) {
+    return <OnboardingFrame>{me.isError && !unauthorized && !me.data ? <LoadError onRetry={() => me.refetch()} /> : <OnboardingSkeleton />}</OnboardingFrame>;
+  }
 
   return (
     <div className="min-h-dvh">
@@ -121,16 +133,8 @@ function SuspiciousCount({ className }: { className?: string }) {
 
 function AccountButton({ me, compact }: { me: Me; compact: boolean }) {
   const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const client = useQueryClient();
+  const { busy, signOut } = useSignOut();
   const name = me.user.name || me.user.email;
-
-  async function signOut() {
-    setBusy(true);
-    await authClient.signOut();
-    client.clear();
-    window.location.assign("/");
-  }
 
   const avatar = <span className="grid size-11 shrink-0 place-items-center rounded-full bg-indigo font-display text-lg font-semibold text-paper uppercase">{name[0]}</span>;
   return (

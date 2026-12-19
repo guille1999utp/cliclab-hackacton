@@ -44,11 +44,10 @@ export function timeAgo(iso: string | null, now = Date.now()): string {
   return isoFmt.format(new Date(iso)) === isoFmt.format(new Date(now)) ? `a las ${formatTime(iso)}` : formatBogota(iso);
 }
 
-/** "573001234567" → "300 *** 4567" */
+/** "573001234567" → "300 *** 4567"; de otro país, "*** 5678" */
 export function maskPhone(phone: string | null): string {
   if (!phone) return "";
-  const local = phone.replace(/^57/, "");
-  return `${local.slice(0, 3)} *** ${local.slice(-4)}`;
+  return phone.replace(/^57(3\d{2})\d{3}(\d{4})$/, "$1 *** $2").replace(/^\d+(\d{4})$/, "*** $1");
 }
 
 export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? "";

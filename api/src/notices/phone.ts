@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { banks, type Bank } from "../banks/catalog.js";
+import { knownBanks, type Bank } from "../banks/catalog.js";
 import { normalizeText, wordIndex } from "../lib/text.js";
 
 const MINUTE_MS = 60_000;
@@ -18,10 +18,13 @@ function namedBank(text: string, among: Bank[], words: (b: Bank) => string[]): B
   return best?.bank ?? null;
 }
 
+/** Se busca entre todos, pero un banco apagado no cuenta: su aviso no puede pasar por el de otro. */
+const active = (bank: Bank | null | undefined) => (bank?.activo ? bank.key : null);
+
 /** Notificación: por el paquete de la app y, si no está en la lista, por el nombre de la app. */
 export function bankForPush(app: string | undefined, sender: string): string | null {
-  const byApp = app && banks.find((b) => b.appsAndroid.includes(app));
-  return (byApp || namedBank(sender, banks, (b) => [b.nombre, ...b.smsKeywords]))?.key ?? null;
+  const byApp = app && knownBanks.find((b) => b.appsAndroid.includes(app));
+  return active(byApp || namedBank(sender, knownBanks, (b) => [b.nombre, ...b.smsKeywords]));
 }
 
 /**
@@ -30,11 +33,11 @@ export function bankForPush(app: string | undefined, sender: string): string | n
  * nunca desde un número de teléfono: cualquiera puede escribir «Nequi: recibiste…».
  */
 export function bankForSms(sender: string, text: string): string | null {
-  const owners = banks.filter((b) => b.smsSenders.includes(sender.trim()));
+  const owners = knownBanks.filter((b) => b.smsSenders.includes(sender.trim()));
   const words = (b: Bank) => [b.nombre, ...b.smsKeywords];
-  if (owners.length) return (namedBank(text, owners, words) ?? owners[0])?.key ?? null;
+  if (owners.length) return active(namedBank(text, owners, words) ?? owners[0]);
   if (sender.replace(/\D/g, "").length >= 7) return null;
-  return namedBank(text, banks, words)?.key ?? null;
+  return active(namedBank(text, knownBanks, words));
 }
 
 /** «credit» suelto dejaría pasar «crédito preaprobado»: solo cuenta lo acreditado. */

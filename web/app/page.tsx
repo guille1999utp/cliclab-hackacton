@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
 import { Backdrop } from "@/components/fx/backdrop";
 import { BlurText } from "@/components/fx/blur-text";
+import { PageScrollbar } from "@/components/fx/page-scrollbar";
 import { SmoothScroll } from "@/components/fx/smooth-scroll";
 import { BotPhone } from "@/components/publico/bot-phone";
 import { PaymentTrail } from "@/components/publico/payment-trail";
@@ -21,14 +22,15 @@ export default function HomePage() {
     <div className="bg-paper">
       <SessionRedirect />
       <SmoothScroll />
-      <header className="sticky top-0 z-30 h-0">
-        <div className="mx-auto max-w-[88rem] px-3 pt-3 sm:px-6">
-          <div className="flex h-15 items-center justify-between rounded-[1.35rem] bg-card/80 pr-2 pl-4 shadow-float backdrop-blur-xl">
+      <PageScrollbar />
+      <header className="pointer-events-none sticky top-0 z-30 h-0">
+        <div className="px-3 pt-3 sm:pt-4">
+          <div className="glass pointer-events-auto mx-auto flex h-15 items-center justify-between gap-5 rounded-[1.5rem] pr-2 pl-4 backdrop-blur-lg backdrop-saturate-[1.8] md:w-fit lg:gap-8">
             <Logo animated />
-            <nav aria-label="Esta página" className="hidden items-center gap-1 text-[0.95rem] font-medium md:flex">
-              <a href="#como-funciona" className="rounded-xl px-4 py-2.5 hover:bg-ink/6">Cómo funciona</a>
-              <a href="#panel" className="rounded-xl px-4 py-2.5 hover:bg-ink/6">El panel</a>
-              <a href="#seguridad" className="rounded-xl px-4 py-2.5 hover:bg-ink/6">Seguridad</a>
+            <nav aria-label="Esta página" className="hidden items-center text-[0.95rem] font-medium md:flex">
+              <a href="#como-funciona" className="rounded-xl px-3.5 py-2.5 transition-colors duration-200 hover:bg-card/60">Cómo funciona</a>
+              <a href="#panel" className="rounded-xl px-3.5 py-2.5 transition-colors duration-200 hover:bg-card/60">El panel</a>
+              <a href="#seguridad" className="rounded-xl px-3.5 py-2.5 transition-colors duration-200 hover:bg-card/60">Seguridad</a>
             </nav>
             <ButtonLink href="/entrar">Entrar</ButtonLink>
           </div>
@@ -36,10 +38,11 @@ export default function HomePage() {
       </header>
 
       <section className="relative isolate overflow-x-clip">
-        <Backdrop className="-z-10 [mask-image:linear-gradient(to_bottom,black_45%,transparent)]" />
-        <div className="mx-auto grid max-w-[88rem] gap-x-10 gap-y-12 px-5 pt-28 sm:px-8 lg:h-[max(44rem,100dvh)] lg:grid-cols-[1.35fr_1fr] lg:pt-24 lg:pr-16">
+        {/* Pasa del borde de la pantalla y se apaga detrás de la sección que sigue. */}
+        <Backdrop className="-bottom-56 -z-10 [mask-image:linear-gradient(to_bottom,black_calc(100%-17rem),transparent)]" />
+        <div className="mx-auto grid max-w-[120rem] gap-x-10 gap-y-12 px-5 pt-28 sm:px-8 lg:h-[clamp(40rem,100dvh,76rem)] lg:grid-cols-[minmax(0,1fr)_24rem] lg:px-[5vw] lg:pt-24 xl:grid-cols-[minmax(0,1fr)_28rem] 2xl:grid-cols-[minmax(0,1fr)_31rem]">
           <div className="self-center lg:pb-24">
-            <h1 className="font-display text-[clamp(4.5rem,12vw,11.5rem)] leading-[0.86] font-bold tracking-[-0.06em]">
+            <h1 className="font-display text-[clamp(4.5rem,min(12vw,25svh),14rem)] leading-[0.86] font-bold tracking-[-0.06em]">
               <span className="block whitespace-nowrap">
                 <BlurText text="¿Sí entró" className="text-indigo" />
               </span>
@@ -60,7 +63,7 @@ export default function HomePage() {
               <OpenBot className={buttonClass("card", "lg", "px-5 sm:px-7")} />
             </div>
           </div>
-          <BotPhone className="h-[41rem] lg:h-auto lg:min-h-0" />
+          <BotPhone className="h-[44rem] max-w-[26rem] lg:mt-6 lg:h-auto lg:min-h-0 lg:max-w-none" />
         </div>
       </section>
 

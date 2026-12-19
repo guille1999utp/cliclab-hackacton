@@ -2,24 +2,26 @@
 
 import { ArrowLeft01Icon, ArrowRight01Icon, BankIcon, GoogleIcon, Store01Icon, UserIcon, WhatsappIcon } from "@hugeicons/core-free-icons";
 import type { IconSvgElement } from "@hugeicons/react";
+import { useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { Logo } from "@/components/brand/logo";
-import { Backdrop } from "@/components/fx/backdrop";
 import { BankPicker, hasPartialDigits, toAccounts, type BankSelection } from "@/components/ui/bank-picker";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icon";
-import { LoadError, Skeleton } from "@/components/ui/states";
+import { PhoneInput } from "@/components/ui/phone-input";
+import { LoadError } from "@/components/ui/states";
 import { toast } from "@/components/ui/toast";
 import { ApiError, errorText } from "@/lib/api";
 import { connectGmail } from "@/lib/auth-client";
 import { botUrl } from "@/lib/config";
+import { entryPath, rememberBusiness } from "@/lib/entry";
 import { firstName } from "@/lib/format";
 import { blurStep } from "@/lib/motion";
-import { cleanMobile, isMobile, spaceMobile } from "@/lib/phone";
+import { isMobile, PHONE_ERROR } from "@/lib/phone";
 import { useMe, useOnboarding } from "@/lib/queries";
+import { OnboardingFrame, OnboardingSkeleton, StepActions, StepBody, stepClass } from "./onboarding-frame";
 
 type StepId = "name" | "business" | "whatsapp" | "banks" | "gmail";
 const STEPS: StepId[] = ["name", "business", "whatsapp", "banks", "gmail"];
@@ -27,6 +29,7 @@ const ICON: Record<StepId, IconSvgElement> = { name: UserIcon, business: Store01
 
 export function Onboarding() {
   const router = useRouter();
+  const client = useQueryClient();
   const me = useMe();
   const create = useOnboarding();
   const [step, setStep] = useState<StepId>("name");
@@ -51,15 +54,18 @@ export function Onboarding() {
     setStep(next);
   };
 
-  function finish() {
+  async function finish() {
     setLeaving(true);
     toast(botUrl ? "Listo. Escríbele «hola» al bot para probar." : "Listo. Tu negocio ya está andando.");
-    router.replace("/inicio");
+    // Con los datos de antes el panel creería que falta el negocio y volvería aquí.
+    await client.invalidateQueries({ queryKey: ["me"], refetchType: "none" });
+    router.replace(await entryPath(client));
   }
 
   async function save() {
     try {
       await create.mutateAsync({ ownerName: name.trim(), businessName: business.trim(), whatsapp: phone, accounts: toAccounts(banks) });
+      rememberBusiness(true);
       go("gmail");
     } catch (err) {
       if (err instanceof ApiError && err.code === "PHONE_TAKEN") setStep("whatsapp");
@@ -71,7 +77,7 @@ export function Onboarding() {
     e.preventDefault();
     if (step === "name") return name.trim().length < 2 ? setError("Escribe tu nombre.") : go("business");
     if (step === "business") return business.trim().length < 2 ? setError("Escribe el nombre de tu negocio.") : go("whatsapp");
-    if (step === "whatsapp") return isMobile(phone) ? go("banks") : setError("Escribe un celular de 10 dígitos que empiece por 3.");
+    if (step === "whatsapp") return isMobile(phone) ? go("banks") : setError(PHONE_ERROR);
     if (hasPartialDigits(banks)) return setError("Completa los 4 dígitos o déjalos vacíos.");
     void save();
   }
@@ -100,7 +106,7 @@ export function Onboarding() {
     whatsapp: {
       title: "¿Desde qué WhatsApp vas a mandar los comprobantes?",
       text: "Solo los números que tú autorices pueden escribirle al bot. Después agregas a tus cajeros.",
-      body: <Field big hideLabel label="Celular" prefix="+57" type="tel" inputMode="tel" autoComplete="tel-national" autoFocus placeholder="300 123 4567" value={spaceMobile(phone)} onChange={(e) => { setPhone(cleanMobile(e.target.value)); setError(null); }} error={error} />,
+      body: <PhoneInput big hideLabel autoFocus label="Celular" value={phone} onChange={(v) => { setPhone(v); setError(null); }} error={error} />,
     },
     banks: {
       title: "¿Dónde recibes los pagos?",
@@ -121,64 +127,47 @@ export function Onboarding() {
   const screen = screens[step];
 
   return (
-    <main className="relative isolate flex min-h-dvh flex-col overflow-hidden">
-      <Backdrop tone="soft" angle={40 + index * 55} className="-z-10" />
-      <header className="mx-auto flex w-full max-w-5xl items-center justify-between gap-6 px-5 pt-5 sm:px-8 sm:pt-7">
-        <Logo />
-        <ol aria-label={`Paso ${index + 1} de ${STEPS.length}`} className="flex gap-1.5">
-          {STEPS.map((id, i) => (
-            <li key={id} className="h-1.5 w-6 overflow-hidden rounded-full bg-ink/15 sm:w-10">
-              <motion.span initial={false} animate={{ scaleX: i <= index ? 1 : 0 }} transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }} className="block h-full origin-left rounded-full bg-ink" />
-            </li>
-          ))}
-        </ol>
-      </header>
-
-      <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-5 py-10 sm:px-8">
-        {me.isError && !unauthorized ? (
-          <LoadError onRetry={() => me.refetch()} />
-        ) : !ready ? (
-          <div className="grid gap-5">
-            <Skeleton className="size-14 rounded-[1.25rem]" />
-            <Skeleton className="h-14 w-4/5" />
-            <Skeleton className="h-6 w-3/5" />
-            <Skeleton className="h-16 rounded-[1.25rem]" />
-          </div>
-        ) : (
-          <AnimatePresence mode="wait">
-            <motion.form key={step} {...blurStep} onSubmit={submit} noValidate>
-              <span className="grid size-14 place-items-center rounded-[1.25rem] bg-ink text-lime">
+    <OnboardingFrame index={index}>
+      {me.isError && !unauthorized ? (
+        <LoadError onRetry={() => me.refetch()} />
+      ) : !ready ? (
+        <OnboardingSkeleton />
+      ) : (
+        <AnimatePresence mode="wait">
+          <motion.form key={step} {...blurStep} onSubmit={submit} noValidate className={stepClass}>
+            <StepBody>
+              <span className="grid size-14 place-items-center max-sm:[@media(max-height:38rem)]:hidden rounded-[1.25rem] bg-ink text-lime">
                 <Icon icon={ICON[step]} draw className="size-7" strokeWidth={1.6} />
               </span>
-              <h1 className="mt-6 font-display text-[clamp(2.25rem,6vw,3.75rem)] leading-[1] font-bold tracking-[-0.045em]">{screen.title}</h1>
+              <h1 className="mt-6 text-pretty font-display text-[clamp(2.25rem,6vw,3.75rem)] leading-[1] font-bold tracking-[-0.045em]">{screen.title}</h1>
               <p className="mt-4 max-w-lg text-lg leading-relaxed text-pretty text-ink/80">{screen.text}</p>
-              <div className="mt-8">{screen.body}</div>
-              {step === "gmail" ? (
-                <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-                  <Button size="lg" loading={leaving} onClick={gmail}>
-                    <Icon icon={GoogleIcon} /> Conectar Gmail
+              <div className="mt-8 [&_input]:scroll-mb-36">{screen.body}</div>
+            </StepBody>
+            {step === "gmail" ? (
+              <StepActions className="flex-col sm:mt-4 sm:flex-row">
+                <Button size="lg" loading={leaving} onClick={gmail}>
+                  <Icon icon={GoogleIcon} /> Conectar Gmail
+                </Button>
+                <Button size="lg" variant="ghost" disabled={leaving} onClick={finish}>
+                  Lo hago después
+                </Button>
+              </StepActions>
+            ) : (
+              <StepActions className="items-center sm:mt-6">
+                {index > 0 ? (
+                  <Button size="lg" variant="card" aria-label="Volver" onClick={() => go(STEPS[index - 1]!)} className="w-14 px-0">
+                    <Icon icon={ArrowLeft01Icon} />
                   </Button>
-                  <Button size="lg" variant="ghost" disabled={leaving} onClick={finish}>
-                    Lo hago después
-                  </Button>
-                </div>
-              ) : (
-                <div className="mt-6 flex items-center gap-2">
-                  {index > 0 ? (
-                    <Button size="lg" variant="soft" aria-label="Volver" onClick={() => go(STEPS[index - 1]!)} className="w-14 px-0">
-                      <Icon icon={ArrowLeft01Icon} />
-                    </Button>
-                  ) : null}
-                  <Button type="submit" size="lg" loading={create.isPending} className="flex-1 sm:flex-none">
-                    {step === "banks" ? "Crear mi negocio" : "Continuar"}
-                    <Icon icon={ArrowRight01Icon} />
-                  </Button>
-                </div>
-              )}
-            </motion.form>
-          </AnimatePresence>
-        )}
-      </div>
-    </main>
+                ) : null}
+                <Button type="submit" size="lg" loading={create.isPending} className="flex-1 sm:flex-none">
+                  {step === "banks" ? "Crear mi negocio" : "Continuar"}
+                  <Icon icon={ArrowRight01Icon} />
+                </Button>
+              </StepActions>
+            )}
+          </motion.form>
+        </AnimatePresence>
+      )}
+    </OnboardingFrame>
   );
 }

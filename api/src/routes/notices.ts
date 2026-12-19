@@ -57,7 +57,7 @@ const devNotice = z.object({
   payerName: z.string().trim().max(80, "Máximo 80 caracteres.").nullish(),
   bankKey: z
     .string()
-    .refine((key) => bankByKey(key), "Ese banco no está en la lista.")
+    .refine((key) => bankByKey(key)?.activo, "Ese banco no está en la lista.")
     .nullish(),
 });
 

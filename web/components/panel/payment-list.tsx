@@ -3,7 +3,7 @@
 import { Image02Icon } from "@hugeicons/core-free-icons";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
-import { BankDot, useBankColor } from "@/components/ui/bank-picker";
+import { BankLogo, useFindBank } from "@/components/ui/bank-logo";
 import { Icon } from "@/components/ui/icon";
 import { Money } from "@/components/ui/money";
 import { Skeleton } from "@/components/ui/states";
@@ -22,7 +22,7 @@ const when = (iso: string) => (bogotaDate.format(new Date(iso)) === bogotaDay() 
  */
 export function PaymentList({ payments, onOpen, wide = false }: { payments: Payment[]; onOpen: (id: string) => void; wide?: boolean }) {
   const [seen] = useState(() => new Set(payments.map((p) => p.id)));
-  const bankColor = useBankColor();
+  const findBank = useFindBank();
   return (
     <ul className="divide-y divide-line">
       <AnimatePresence initial={false}>
@@ -38,14 +38,14 @@ export function PaymentList({ payments, onOpen, wide = false }: { payments: Paym
                     <span className="shrink-0 tabular-nums">{when(p.occurredAt)}</span>
                     {p.bankLabel ? (
                       <>
-                        <BankDot color={bankColor(p.bankLabel)} />
+                        <BankLogo bank={findBank(p.bankLabel)} size="sm" />
                         <span className="truncate">{p.bankLabel}</span>
                       </>
                     ) : null}
                   </span>
                 </span>
                 <span className={cn("hidden min-w-0 items-center gap-2 text-sm", wide && "lg:flex")}>
-                  {p.bankLabel ? <BankDot color={bankColor(p.bankLabel)} /> : null}
+                  {p.bankLabel ? <BankLogo bank={findBank(p.bankLabel)} /> : null}
                   <span className="truncate">{p.bankLabel ?? "Sin banco"}</span>
                 </span>
                 <span className={cn("hidden truncate text-sm text-ink-soft", wide && "lg:block")}>{p.reportedByName ?? (p.origin === "BANK" ? "Solo el banco" : "Sin nombre")}</span>

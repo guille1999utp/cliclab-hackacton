@@ -99,7 +99,7 @@ Un paso a la vez, a pantalla completa, con transición de desenfoque entre pasos
 | --- | --- | --- |
 | ¿Cómo te llamas? | texto | obligatorio |
 | ¿Cómo se llama tu negocio? | texto | obligatorio; 2–60 caracteres |
-| ¿Qué WhatsApp vas a usar para mandar comprobantes? | teléfono con `+57` fijo | 10 dígitos que empiezan por 3 |
+| ¿Qué WhatsApp vas a usar para mandar comprobantes? | teléfono con selector de país, Colombia puesta | celular válido en su país |
 | ¿Dónde recibes los pagos? (opcional) | chips de bancos de `GET /banks` + «últimos 4 dígitos» opcional por cada uno | |
 
 - Botón **Empezar** → `POST /onboarding`. Mientras guarda: spinner **dentro** del botón y botón deshabilitado.

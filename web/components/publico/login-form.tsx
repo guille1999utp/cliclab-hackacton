@@ -10,6 +10,7 @@ import { CodeInput } from "@/components/ui/code-input";
 import { Field } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icon";
 import { authClient } from "@/lib/auth-client";
+import { entryPath, rememberBusiness } from "@/lib/entry";
 import { blurStep } from "@/lib/motion";
 
 const RESEND_SECONDS = 30;
@@ -63,8 +64,9 @@ export function LoginForm() {
     }
     // Otra cuenta en el mismo navegador no puede heredar los datos de la anterior.
     client.clear();
+    rememberBusiness(false);
     const next = new URLSearchParams(window.location.search).get("volver");
-    router.replace(next?.startsWith("/") && !next.startsWith("//") ? next : "/inicio");
+    router.replace(await entryPath(client, next?.startsWith("/") && !next.startsWith("//") ? next : undefined));
   }
 
   function submitEmail(e: FormEvent) {
