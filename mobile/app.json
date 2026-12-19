@@ -5,7 +5,7 @@
     "scheme": "sientro",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/icono.png",
     "userInterfaceStyle": "light",
     "platforms": [
       "android"
@@ -14,10 +14,9 @@
       "package": "co.sientro.app",
       "allowBackup": false,
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "foregroundImage": "./assets/icono-adaptable.png",
+        "monochromeImage": "./assets/icono-monocromo.png",
+        "backgroundColor": "#4F3DD6"
       },
       "predictiveBackGestureEnabled": false,
       "permissions": [
@@ -48,7 +47,16 @@
           "configureAndroidBackup": false
         }
       ],
-      "expo-status-bar"
+      "expo-status-bar",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/arranque.png",
+          "imageWidth": 96,
+          "backgroundColor": "#F3EFEB"
+        }
+      ],
+      "expo-font"
     ]
   }
 }

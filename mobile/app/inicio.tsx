@@ -1,9 +1,10 @@
+import { Message01Icon, Notification03Icon, Unlink01Icon, WifiDisconnected01Icon } from "@hugeicons/core-free-icons";
 import Constants from "expo-constants";
 import * as Device from "expo-device";
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useRef, useState } from "react";
-import { AppState, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AppState, Linking, Pressable, StyleSheet, Text, View } from "react-native";
+import Animated from "react-native-reanimated";
 
 import { ApiError, getMe, unpair, type LastNotice } from "../src/api";
 import { BANKS } from "../src/banks";
@@ -24,10 +25,24 @@ import {
 } from "../src/pairing";
 import { readActivity, readPermissions, type PermissionState } from "../src/permissions";
 import { ServerSheet } from "../src/server-sheet";
+import { color, espacio, tipo } from "../src/tema";
 import { noticeStatusLabel, texts } from "../src/texts";
-import { colors, fontSize, spacing, type StatusTone } from "../src/theme";
-import { useToast } from "../src/toast";
-import { Badge, Banner, Button, Card, Dot, Sheet } from "../src/ui";
+import {
+  ActivityRow,
+  Banner,
+  Button,
+  Card,
+  Divider,
+  LastNoticeCard,
+  Logo,
+  Screen,
+  Sheet,
+  Skeleton,
+  StatusRow,
+  enter,
+  useToast,
+  type StatusTone,
+} from "../src/ui";
 
 const t = texts.home;
 const REFRESH_MS = 10_000;
@@ -57,14 +72,19 @@ const senderLabel = (entry: Entry): string => {
 };
 
 const sortActivity = (entries: Entry[]): Entry[] =>
-  [...entries]
-    .sort((a, b) => (toDate(b.at)?.getTime() ?? 0) - (toDate(a.at)?.getTime() ?? 0))
-    .slice(0, 20);
+  [...entries].sort((a, b) => (toDate(b.at)?.getTime() ?? 0) - (toDate(a.at)?.getTime() ?? 0)).slice(0, 20);
 
-const lastNoticeLine = (notice: LastNotice): string =>
-  [notice.amount !== null ? formatCop(notice.amount) : null, notice.bankName || null, formatBogotaTime(notice.receivedAt) || null]
+const lastNoticeDetail = (notice: LastNotice): string =>
+  [notice.bankName || null, formatBogotaTime(notice.receivedAt) || null]
     .filter((part): part is string => part !== null)
     .join(" · ");
+
+const noticeKey = (notice: LastNotice | null): string | null =>
+  notice === null ? null : `${notice.receivedAt ?? ""}|${notice.amount ?? ""}|${notice.bankName}`;
+
+const entryKey = (entry: Entry): string => `${entry.at}|${entry.channel}|${entry.sender}|${entry.preview}`;
+
+const OFF_LABEL = texts.home.off.replace(/\s*—\s*$/, "");
 
 const testResultMessage = (result: EntryResult, kind: TestKind): { message: string; error: boolean } => {
   if (result === "SENT") return { message: kind === "test" ? t.testOk : texts.dev.simulateSent, error: false };
@@ -85,6 +105,11 @@ export default function HomeScreen() {
   const [serverOpen, setServerOpen] = useState(false);
   const [serverUrl, setServerUrlState] = useState<string | null>(null);
   const [simulating, setSimulating] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const [arrivalKey, setArrivalKey] = useState<string | null>(null);
+  const [freshEntry, setFreshEntry] = useState<string | null>(null);
+  const seenNotice = useRef<string | null | undefined>(undefined);
+  const seenTopEntry = useRef<string | null | undefined>(undefined);
   const leaving = useRef(false);
   const unpairingSelf = useRef(false);
   const toast = useToast();
@@ -137,8 +162,23 @@ export default function HomeScreen() {
         return;
       }
       setOffline(cause instanceof ApiError && cause.code === "NETWORK");
+    } finally {
+      setLoaded(true);
     }
   }, [goToPair, handleUnauthorized, refreshLocal]);
+
+  useEffect(() => {
+    if (!loaded) return;
+    const key = noticeKey(lastNotice);
+    if (seenNotice.current !== undefined && key !== null && key !== seenNotice.current) setArrivalKey(key);
+    seenNotice.current = key;
+  }, [lastNotice, loaded]);
+
+  useEffect(() => {
+    const top = activity.length > 0 ? entryKey(activity[0]) : null;
+    if (seenTopEntry.current !== undefined && top !== null && top !== seenTopEntry.current) setFreshEntry(top);
+    seenTopEntry.current = top;
+  }, [activity]);
 
   useFocusEffect(
     useCallback(() => {
@@ -213,83 +253,125 @@ export default function HomeScreen() {
   const businessName = pairing?.businessName ?? "";
   const bothOff = !permissions.notifications && !permissions.sms;
   const noticeStatus = lastNotice !== null ? noticeStatusLabel(lastNotice.paymentStatus, lastNotice.paymentOrigin) : null;
-
-  const statusRow = (label: string, active: boolean, testID: string) => (
-    <View style={styles.statusRow} testID={testID} accessibilityLabel={`${testID}-${active ? "on" : "off"}`}>
-      <Dot tone={active ? "green" : "gray"} />
-      <Text style={styles.statusText}>
-        {label} · {active ? t.active : t.off}
-      </Text>
-      {active ? null : (
-        <Pressable
-          onPress={() => router.push("/permisos")}
-          testID={`${testID}-activate`}
-          accessibilityLabel={`${testID}-activate`}
-          accessibilityRole="link"
-          hitSlop={8}
-        >
-          <Text style={styles.activate}>{t.activate}</Text>
-        </Pressable>
-      )}
-    </View>
-  );
+  const goToPermissions = () => router.push("/permisos");
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.header}>
-          <Text style={styles.business} testID="home-business" accessibilityLabel="home-business">
-            {businessName}
-          </Text>
-          <Text style={styles.device}>{t.device(model)}</Text>
-        </View>
+    <>
+      <Screen gap={espacio.m}>
+        <Animated.View entering={enter(0)} style={styles.header}>
+          <View style={styles.headerText}>
+            {pairing === null ? (
+              <Skeleton height={34} width="70%" />
+            ) : (
+              <Text
+                style={tipo.titulo}
+                maxFontSizeMultiplier={1.3}
+                accessibilityRole="header"
+                testID="home-business"
+                accessibilityLabel="home-business"
+              >
+                {businessName}
+              </Text>
+            )}
+            <Text style={tipo.detalle}>{t.device(model)}</Text>
+          </View>
+          <Logo size={44} />
+        </Animated.View>
 
         {Capture === null ? <Banner text={CAPTURE_UNAVAILABLE_MESSAGE} tone="red" testID="capture-unavailable" /> : null}
-        {offline ? <Banner text={texts.errors.network} tone="gray" testID="home-offline" /> : null}
+        {offline ? <Banner text={texts.errors.network} tone="gray" icon={WifiDisconnected01Icon} testID="home-offline" /> : null}
 
-        <Card>
-          <Text style={styles.sectionTitle}>{t.statusTitle}</Text>
-          {statusRow(t.notifications, permissions.notifications, "home-status-notifications")}
-          {statusRow(t.sms, permissions.sms, "home-status-sms")}
-          {bothOff ? <Banner text={t.bothOff} tone="amber" testID="home-both-off" /> : null}
-        </Card>
+        <Animated.View entering={enter(1)}>
+          <LastNoticeCard
+            testID="home-last-notice"
+            title={t.lastNoticeTitle}
+            amount={lastNotice !== null && lastNotice.amount !== null ? formatCop(lastNotice.amount) : null}
+            detail={lastNotice !== null ? lastNoticeDetail(lastNotice) : ""}
+            status={noticeStatus}
+            statusTestID="home-last-notice-status"
+            emptyText={t.noNotice}
+            loading={!loaded}
+            arrivalKey={arrivalKey}
+          />
+        </Animated.View>
 
-        <Card testID="home-last-notice">
-          <Text style={styles.sectionTitle}>{t.lastNoticeTitle}</Text>
-          {lastNotice !== null ? (
-            <View style={styles.noticeRow}>
-              <Text style={styles.noticeText}>{lastNoticeLine(lastNotice)}</Text>
-              {noticeStatus !== null ? <Badge label={noticeStatus.label} tone={noticeStatus.tone} testID="home-last-notice-status" /> : null}
-            </View>
-          ) : (
-            <Text style={styles.muted}>{t.noNotice}</Text>
-          )}
-        </Card>
+        {bothOff ? <Banner text={t.bothOff} testID="home-both-off" /> : null}
 
-        <Card testID="home-activity">
-          <Text style={styles.sectionTitle}>{t.activityTitle}</Text>
-          {activity.length === 0 ? <Text style={styles.muted}>{t.noActivity}</Text> : null}
+        <Animated.View entering={enter(2)}>
+          <Card style={styles.statusCard}>
+            <StatusRow
+              icon={Notification03Icon}
+              label={t.notifications}
+              active={permissions.notifications}
+              activeLabel={t.active}
+              offLabel={OFF_LABEL}
+              activateLabel={t.activate}
+              onActivate={goToPermissions}
+              testID="home-status-notifications"
+            />
+            <Divider />
+            <StatusRow
+              icon={Message01Icon}
+              label={t.sms}
+              active={permissions.sms}
+              activeLabel={t.active}
+              offLabel={OFF_LABEL}
+              activateLabel={t.activate}
+              onActivate={goToPermissions}
+              testID="home-status-sms"
+            />
+          </Card>
+        </Animated.View>
+
+        <Animated.View entering={enter(3)} style={styles.actions}>
+          <Button label={t.openPanel} onPress={openPanel} testID="home-open-panel" style={styles.action} />
+          <Button
+            label={t.testConnection}
+            onPress={() => void runTest("test")}
+            testID="home-test-connection"
+            variant="secondary"
+            loading={testing}
+            style={styles.action}
+          />
+        </Animated.View>
+
+        <Animated.View entering={enter(4)} style={styles.activity} testID="home-activity">
+          <Text style={tipo.seccion} maxFontSizeMultiplier={1.3} accessibilityRole="header">
+            {t.activityTitle}
+          </Text>
+          {activity.length === 0 ? <Text style={tipo.detalle}>{t.noActivity}</Text> : null}
           {activity.map((entry, index) => {
             const amount = extractAmount(entry.preview);
             const result = RESULT_VIEW[entry.result];
+            const key = entryKey(entry);
+            const repeats = activity.slice(0, index).filter((previous) => entryKey(previous) === key).length;
             return (
-              <View key={`${entry.at}-${index}`} style={styles.activityRow} testID={`home-activity-${index}`}>
-                <View style={styles.activityMain}>
-                  <Text style={styles.activitySender} numberOfLines={1}>
-                    {senderLabel(entry)}
-                    {amount !== null ? ` · ${formatCop(amount)}` : ""}
-                  </Text>
-                  <Text style={styles.muted}>{formatBogotaDateTime(entry.at)}</Text>
-                </View>
-                <Badge label={result.label} tone={result.tone} testID={`home-activity-${index}-${entry.result}`} />
+              <View key={`${key}#${repeats}`}>
+                {index > 0 ? <Divider /> : null}
+                <ActivityRow
+                  title={senderLabel(entry)}
+                  time={formatBogotaDateTime(entry.at)}
+                  amount={amount !== null ? formatCop(amount) : null}
+                  result={result.label}
+                  tone={result.tone}
+                  testID={`home-activity-${index}`}
+                  resultTestID={`home-activity-${index}-${entry.result}`}
+                  fresh={repeats === 0 && key === freshEntry}
+                />
               </View>
             );
           })}
-        </Card>
+        </Animated.View>
 
-        <Button label={t.testConnection} onPress={() => void runTest("test")} testID="home-test-connection" loading={testing} />
-        <Button label={t.openPanel} onPress={openPanel} testID="home-open-panel" variant="secondary" />
-        <Button label={t.unpair} onPress={() => setConfirmOpen(true)} testID="home-unpair" variant="danger-link" />
+        <Button
+          label={t.unpair}
+          onPress={() => setConfirmOpen(true)}
+          testID="home-unpair"
+          variant="danger"
+          icon={Unlink01Icon}
+          compact
+          style={styles.unpair}
+        />
 
         <Pressable
           testID="home-version"
@@ -298,18 +380,27 @@ export default function HomeScreen() {
           onLongPress={openDevMenu}
           style={styles.version}
         >
-          <Text style={styles.versionText}>{t.version(APP_VERSION)}</Text>
+          <Text style={tipo.detalle}>{t.version(APP_VERSION)}</Text>
         </Pressable>
-      </ScrollView>
+      </Screen>
 
       <Sheet visible={confirmOpen} onClose={() => setConfirmOpen(false)} testID="unpair-sheet">
-        <Text style={styles.sheetText}>{t.unpairQuestion(businessName)}</Text>
-        <Button label={t.unpairConfirm} onPress={() => void confirmUnpair()} testID="unpair-confirm" loading={unpairing} style={styles.danger} />
+        <Text style={[tipo.cuerpo, styles.sheetText]}>{t.unpairQuestion(businessName)}</Text>
+        <Button
+          label={t.unpairConfirm}
+          onPress={() => void confirmUnpair()}
+          testID="unpair-confirm"
+          variant="danger"
+          icon={Unlink01Icon}
+          loading={unpairing}
+        />
         <Button label={t.unpairCancel} onPress={() => setConfirmOpen(false)} testID="unpair-cancel" variant="secondary" />
       </Sheet>
 
       <Sheet visible={devOpen} onClose={() => setDevOpen(false)} testID="dev-menu">
-        <Text style={styles.sectionTitle}>{texts.dev.title}</Text>
+        <Text style={tipo.seccion} maxFontSizeMultiplier={1.3}>
+          {texts.dev.title}
+        </Text>
         <Button
           label={texts.dev.simulateNequi}
           onPress={() => void runTest("push-nequi")}
@@ -323,7 +414,7 @@ export default function HomeScreen() {
           variant="secondary"
         />
         {serverUrl !== null ? (
-          <Text style={styles.serverUrl} selectable testID="dev-server-url" accessibilityLabel="dev-server-url">
+          <Text style={tipo.cifra} selectable testID="dev-server-url" accessibilityLabel="dev-server-url">
             {serverUrl}
           </Text>
         ) : null}
@@ -336,40 +427,22 @@ export default function HomeScreen() {
           testID="dev-change-server"
           variant="secondary"
         />
-        <Button label={texts.dev.close} onPress={() => setDevOpen(false)} testID="dev-close" variant="link" />
+        <Button label={texts.dev.close} onPress={() => setDevOpen(false)} testID="dev-close" variant="quiet" compact />
       </Sheet>
 
       <ServerSheet visible={serverOpen} onClose={() => setServerOpen(false)} />
-    </SafeAreaView>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
-  content: { padding: spacing.xl, gap: spacing.lg },
-  header: { gap: spacing.xs },
-  business: { fontSize: fontSize.xxl, fontWeight: "800", color: colors.text },
-  device: { fontSize: fontSize.sm, color: colors.textMuted },
-  sectionTitle: { fontSize: fontSize.lg, fontWeight: "700", color: colors.text },
-  statusRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  statusText: { fontSize: fontSize.sm, color: colors.text, flexShrink: 1 },
-  activate: { fontSize: fontSize.sm, color: colors.brand, fontWeight: "700", textDecorationLine: "underline" },
-  noticeRow: { gap: spacing.sm },
-  noticeText: { fontSize: fontSize.md, fontWeight: "700", color: colors.text, fontVariant: ["tabular-nums"] },
-  muted: { fontSize: fontSize.sm, color: colors.textMuted, lineHeight: 20 },
-  activityRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-    paddingVertical: spacing.sm,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
-  },
-  activityMain: { flex: 1, gap: 2 },
-  activitySender: { fontSize: fontSize.sm, fontWeight: "600", color: colors.text, fontVariant: ["tabular-nums"] },
-  version: { alignSelf: "center", padding: spacing.md },
-  versionText: { fontSize: fontSize.xs, color: colors.textMuted },
-  sheetText: { fontSize: fontSize.md, color: colors.text, lineHeight: 22 },
-  danger: { backgroundColor: colors.red },
-  serverUrl: { fontSize: fontSize.sm, color: colors.text, fontFamily: "monospace" },
+  header: { flexDirection: "row", alignItems: "flex-start", gap: espacio.m, marginBottom: espacio.s },
+  headerText: { flex: 1, gap: espacio.xs },
+  statusCard: { gap: espacio.xs, paddingVertical: espacio.base },
+  actions: { flexDirection: "row", flexWrap: "wrap", gap: espacio.m },
+  action: { flexGrow: 1, minWidth: "40%", paddingHorizontal: espacio.m },
+  activity: { marginTop: espacio.base },
+  unpair: { alignSelf: "center", marginTop: espacio.base },
+  version: { alignSelf: "center", minHeight: 48, justifyContent: "center", paddingHorizontal: espacio.base },
+  sheetText: { marginBottom: espacio.s, color: color.ink },
 });

@@ -1,21 +1,21 @@
 import * as Device from "expo-device";
 import { router, useLocalSearchParams } from "expo-router";
-import { useRef, useState, type ComponentRef } from "react";
-import { Image, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
+import { Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from "react-native";
+import Animated from "react-native-reanimated";
 
 import { ApiError, pair } from "../src/api";
 import { CAPTURE_UNAVAILABLE_MESSAGE, isCaptureAvailable } from "../src/capture";
 import { APP_NAME } from "../src/config";
 import { UNPAIRED_NOTICE_PARAM, savePairing } from "../src/pairing";
 import { ServerSheet } from "../src/server-sheet";
+import { color, espacio, radio, tipo } from "../src/tema";
 import { texts } from "../src/texts";
-import { colors, fontSize, radius, spacing } from "../src/theme";
-import { useToast } from "../src/toast";
-import { Banner, Button } from "../src/ui";
+import { Banner, Button, CodeInput, Logo, Screen, Spacer, enter, portadaFor, useToast } from "../src/ui";
 
 const CODE_LENGTH = 6;
 const LONG_PRESS_MS = 2000;
+const REFOCUS_DELAY_MS = 120;
 
 const errorMessage = (error: unknown): string => {
   if (!(error instanceof ApiError)) return texts.errors.server;
@@ -36,10 +36,21 @@ export default function PairScreen() {
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [shakeKey, setShakeKey] = useState(0);
   const [serverOpen, setServerOpen] = useState(false);
   const submitting = useRef(false);
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const toast = useToast();
+  const { width } = useWindowDimensions();
+
+  useEffect(() => {
+    if (error === null || loading) return;
+    const timer = setTimeout(() => {
+      inputRef.current?.blur();
+      inputRef.current?.focus();
+    }, REFOCUS_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [error, loading]);
 
   const showUnpairedNotice = params.aviso === UNPAIRED_NOTICE_PARAM && error === null && !loading;
 
@@ -61,6 +72,7 @@ export default function PairScreen() {
       router.replace("/permisos");
     } catch (cause) {
       setError(errorMessage(cause));
+      setShakeKey((key) => key + 1);
       setCode("");
       inputRef.current?.focus();
     } finally {
@@ -77,9 +89,25 @@ export default function PairScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <KeyboardAvoidingView style={styles.flex} behavior="height">
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <>
+      <Screen
+        background={require("../assets/fondo-marca.jpg")}
+        footer={
+          <View style={styles.footer}>
+            <Button
+              label={texts.pair.submit}
+              onPress={() => void submit(code)}
+              testID="pair-submit"
+              loading={loading}
+              disabled={code.length !== CODE_LENGTH}
+            />
+            <View style={styles.helpBox}>
+              <Text style={[tipo.detalle, styles.help]}>{texts.pair.help}</Text>
+            </View>
+          </View>
+        }
+      >
+        <Animated.View entering={enter(0)} style={styles.brandRow}>
           <Pressable
             testID="pair-logo"
             accessibilityLabel="pair-logo"
@@ -87,80 +115,67 @@ export default function PairScreen() {
             onLongPress={() => setServerOpen(true)}
             style={styles.brand}
           >
-            <Image source={require("../assets/icon.png")} style={styles.logo} />
-            <Text style={styles.appName}>{APP_NAME}</Text>
-          </Pressable>
-
-          <Text style={styles.title}>{texts.pair.title}</Text>
-          <Text style={styles.body}>{texts.pair.body}</Text>
-
-          {showUnpairedNotice ? <Banner text={texts.pair.unpairedNotice} tone="amber" testID="pair-notice" /> : null}
-          {!isCaptureAvailable ? <Banner text={CAPTURE_UNAVAILABLE_MESSAGE} tone="red" testID="capture-unavailable" /> : null}
-
-          <TextInput
-            ref={inputRef}
-            testID="pair-code"
-            accessibilityLabel="pair-code"
-            value={code}
-            onChangeText={onChangeCode}
-            keyboardType="number-pad"
-            inputMode="numeric"
-            maxLength={CODE_LENGTH}
-            autoFocus
-            editable={!loading}
-            placeholder="000000"
-            placeholderTextColor={colors.border}
-            textContentType="oneTimeCode"
-            autoComplete="sms-otp"
-            style={[styles.codeInput, error !== null ? styles.codeInputError : null]}
-          />
-
-          {error !== null ? (
-            <Text style={styles.error} testID="pair-error" accessibilityLabel="pair-error" accessibilityLiveRegion="polite">
-              {error}
+            <Logo size={40} />
+            <Text style={tipo.seccion} maxFontSizeMultiplier={1.3}>
+              {APP_NAME}
             </Text>
-          ) : null}
+          </Pressable>
+        </Animated.View>
 
-          <Button
-            label={texts.pair.submit}
-            onPress={() => void submit(code)}
-            testID="pair-submit"
-            loading={loading}
-            disabled={code.length !== CODE_LENGTH}
+        <Animated.View entering={enter(1)} style={styles.intro}>
+          <Text style={portadaFor(width)} maxFontSizeMultiplier={1.3} accessibilityRole="header">
+            {texts.pair.title}
+          </Text>
+          <Text style={tipo.cuerpo}>{texts.pair.body}</Text>
+        </Animated.View>
+
+        {showUnpairedNotice ? <Banner text={texts.pair.unpairedNotice} testID="pair-notice" /> : null}
+        {!isCaptureAvailable ? <Banner text={CAPTURE_UNAVAILABLE_MESSAGE} tone="red" testID="capture-unavailable" /> : null}
+
+        <Animated.View entering={enter(2)} style={styles.codeBlock}>
+          <CodeInput
+            value={code}
+            length={CODE_LENGTH}
+            onChangeText={onChangeCode}
+            hasError={error !== null}
+            shakeKey={shakeKey}
+            editable={!loading}
+            inputRef={inputRef}
           />
+          {error !== null ? (
+            <View style={styles.errorBox}>
+              <Text
+                style={[tipo.detalle, styles.error]}
+                testID="pair-error"
+                accessibilityLabel="pair-error"
+                accessibilityLiveRegion="polite"
+              >
+                {error}
+              </Text>
+            </View>
+          ) : null}
+        </Animated.View>
 
-          <Text style={styles.help}>{texts.pair.help}</Text>
-        </ScrollView>
-      </KeyboardAvoidingView>
+        <Spacer />
+      </Screen>
       <ServerSheet visible={serverOpen} onClose={() => setServerOpen(false)} />
-    </SafeAreaView>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
-  flex: { flex: 1 },
-  content: { padding: spacing.xl, gap: spacing.lg, flexGrow: 1, justifyContent: "center" },
-  brand: { flexDirection: "row", alignItems: "center", alignSelf: "center", gap: spacing.sm, padding: spacing.sm },
-  logo: { width: 44, height: 44, borderRadius: radius.md },
-  appName: { fontSize: fontSize.xl, fontWeight: "800", color: colors.brand },
-  title: { fontSize: fontSize.xxl, fontWeight: "800", color: colors.text, textAlign: "center" },
-  body: { fontSize: fontSize.md, color: colors.textMuted, textAlign: "center", lineHeight: 22 },
-  codeInput: {
-    borderWidth: 2,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    backgroundColor: colors.card,
-    paddingVertical: spacing.lg,
-    fontSize: 32,
-    fontWeight: "700",
-    letterSpacing: 12,
-    textAlign: "center",
-    color: colors.text,
-    fontVariant: ["tabular-nums"],
+  brandRow: { marginBottom: espacio.xl },
+  brand: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: espacio.m, minHeight: 48 },
+  intro: { gap: espacio.base },
+  codeBlock: { gap: espacio.s, marginTop: espacio.s },
+  errorBox: {
+    backgroundColor: color.paper,
+    borderRadius: radio.campo,
+    paddingHorizontal: espacio.base,
+    paddingVertical: espacio.s,
   },
-  codeInputError: { borderColor: colors.red },
-  error: { color: colors.red, fontSize: fontSize.sm, fontWeight: "600", textAlign: "center" },
-  help: { fontSize: fontSize.sm, color: colors.textMuted, textAlign: "center" },
+  error: { color: color.danger },
+  footer: { gap: espacio.m },
+  helpBox: { backgroundColor: color.paper, borderRadius: radio.campo, padding: espacio.base },
+  help: { color: color.ink, textAlign: "center" },
 });
-

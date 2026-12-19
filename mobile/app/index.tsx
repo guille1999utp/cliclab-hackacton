@@ -1,9 +1,9 @@
 import { Redirect } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { ensureNativeConfigured, loadPairing } from "../src/pairing";
-import { colors } from "../src/theme";
+import { color } from "../src/tema";
 
 type Target = "/vincular" | "/inicio";
 
@@ -30,13 +30,9 @@ export default function IndexScreen() {
 
   if (target !== null) return <Redirect href={target} />;
 
-  return (
-    <View style={styles.container}>
-      <ActivityIndicator color={colors.brand} size="large" />
-    </View>
-  );
+  return <View style={styles.container} />;
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.background },
+  container: { flex: 1, backgroundColor: color.paper },
 });

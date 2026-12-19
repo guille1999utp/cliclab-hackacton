@@ -1,8 +1,12 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Animated, StyleSheet, Text, View } from "react-native";
+import { AlertCircleIcon, CheckmarkCircle02Icon } from "@hugeicons/core-free-icons";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { StyleSheet, Text, View } from "react-native";
+import Animated, { FadeInUp, FadeOutUp, ReduceMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { colors, fontSize, radius, spacing } from "./theme";
+import { color, espacio, radio, tiempo, tipo } from "../tema";
+import { Icon } from "./Icon";
+import { ease } from "./motion";
 
 type ToastTone = "neutral" | "error";
 
@@ -12,11 +16,10 @@ type ToastApi = { show: (message: string, tone?: ToastTone) => void };
 
 const ToastContext = createContext<ToastApi>({ show: () => undefined });
 
-const VISIBLE_MS = 3500;
+const VISIBLE_MS = 3000;
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<ToastState | null>(null);
-  const opacity = useRef(new Animated.Value(0)).current;
   const insets = useSafeAreaInsets();
 
   const show = useCallback((message: string, tone: ToastTone = "neutral") => {
@@ -25,15 +28,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (toast === null) return;
-    opacity.setValue(0);
-    Animated.timing(opacity, { toValue: 1, duration: 180, useNativeDriver: true }).start();
     const timer = setTimeout(() => {
-      Animated.timing(opacity, { toValue: 0, duration: 180, useNativeDriver: true }).start(() => {
-        setToast((current) => (current?.id === toast.id ? null : current));
-      });
+      setToast((current) => (current?.id === toast.id ? null : current));
     }, VISIBLE_MS);
     return () => clearTimeout(timer);
-  }, [toast, opacity]);
+  }, [toast]);
 
   const api = useMemo(() => ({ show }), [show]);
 
@@ -43,14 +42,18 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {children}
         {toast !== null ? (
           <Animated.View
+            key={toast.id}
+            entering={FadeInUp.duration(tiempo.estado).easing(ease).reduceMotion(ReduceMotion.System)}
+            exiting={FadeOutUp.duration(tiempo.estado).easing(ease).reduceMotion(ReduceMotion.System)}
             pointerEvents="none"
-            style={[styles.toast, { bottom: insets.bottom + spacing.xl, opacity }, toast.tone === "error" ? styles.error : null]}
+            style={[styles.toast, { top: insets.top + espacio.s }]}
             accessibilityLiveRegion="polite"
             accessibilityRole="alert"
             accessibilityLabel={toast.message}
             testID="toast"
           >
-            <Text style={styles.text}>{toast.message}</Text>
+            <Icon icon={toast.tone === "error" ? AlertCircleIcon : CheckmarkCircle02Icon} tint={color.lime} />
+            <Text style={[tipo.detalle, styles.text]}>{toast.message}</Text>
           </Animated.View>
         ) : null}
       </View>
@@ -64,14 +67,15 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   toast: {
     position: "absolute",
-    left: spacing.lg,
-    right: spacing.lg,
-    backgroundColor: colors.text,
-    borderRadius: radius.md,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
-    elevation: 6,
+    left: espacio.l,
+    right: espacio.l,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: espacio.m,
+    backgroundColor: color.ink,
+    borderRadius: radio.insignia,
+    paddingVertical: espacio.m,
+    paddingHorizontal: espacio.l,
   },
-  error: { backgroundColor: colors.red },
-  text: { color: colors.white, fontSize: fontSize.sm, fontWeight: "600", textAlign: "center" },
+  text: { flex: 1, color: color.paper },
 });
