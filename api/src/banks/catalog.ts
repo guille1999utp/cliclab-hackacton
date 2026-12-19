@@ -3,6 +3,7 @@ import raw from "./bancos.json" with { type: "json" };
 export interface Bank {
   key: string;
   nombre: string;
+  activo: boolean;
   color: string;
   prioridad: number;
   emailSenders: string[];
@@ -12,9 +13,12 @@ export interface Bank {
   pideUltimos4: boolean;
 }
 
-export const banks: Bank[] = raw.bancos;
+/** Todo el catálogo, también los apagados: sirve para no confundir un aviso de otro banco. */
+export const knownBanks: Bank[] = raw.bancos;
+/** Los encendidos: los que se ofrecen y se leen. */
+export const banks = knownBanks.filter((b) => b.activo);
 
-export const bankByKey = (key: string | null | undefined) => banks.find((b) => b.key === key) ?? null;
+export const bankByKey = (key: string | null | undefined) => knownBanks.find((b) => b.key === key) ?? null;
 
 /**
  * Banco de un remitente de correo. Una entrada con "@" exige la dirección igual;

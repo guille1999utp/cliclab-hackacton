@@ -3,7 +3,7 @@
 import { Mail01Icon, MailReceive01Icon, Message01Icon, Notification03Icon, RefreshIcon, TestTube01Icon } from "@hugeicons/core-free-icons";
 import type { IconSvgElement } from "@hugeicons/react";
 import Link from "next/link";
-import { BankDot, useBankColor } from "@/components/ui/bank-picker";
+import { BankLogo, useFindBank } from "@/components/ui/bank-logo";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Money } from "@/components/ui/money";
@@ -77,7 +77,7 @@ export function NoticesView() {
 }
 
 function Notice({ notice: n }: { notice: BankNotice }) {
-  const color = useBankColor();
+  const findBank = useFindBank();
   const channel = CHANNEL[n.channel];
   const ignored = n.status === "IGNORED";
   // Un aviso sin comprobante también tiene pago (lo creó él): lo que dice si cruzó es el estado.
@@ -91,7 +91,7 @@ function Notice({ notice: n }: { notice: BankNotice }) {
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <p className="flex min-w-0 items-center gap-2 font-medium">
-            <BankDot color={color(n.bankKey)} />
+            <BankLogo bank={findBank(n.bankKey)} size="sm" />
             <span className="truncate">{ignored ? DISCARDED[n.kind] : (n.payerName ?? "Sin nombre")}</span>
           </p>
           {n.amount === null ? null : <Money value={n.amount} className={cn("font-semibold", ignored && "font-normal text-ink-soft")} />}

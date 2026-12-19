@@ -2,7 +2,8 @@
 
 import { Delete02Icon, GoogleIcon, SmartPhone01Icon, UserAdd01Icon } from "@hugeicons/core-free-icons";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { BankDot, BankPicker, hasPartialDigits, toAccounts, useBankColor, type BankSelection } from "@/components/ui/bank-picker";
+import { BankLogo, useFindBank } from "@/components/ui/bank-logo";
+import { BankPicker, hasPartialDigits, toAccounts, type BankSelection } from "@/components/ui/bank-picker";
 import { Button, buttonClass, ButtonLink } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icon";
@@ -141,13 +142,11 @@ function GmailSection() {
       )}
       <p className="mt-5 text-sm font-medium">Bancos que reconocemos</p>
       <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-soft">
-        {banks.data
-          ?.filter((b) => b.prioridad <= 2)
-          .map((b) => (
-            <li key={b.key} className="flex items-center gap-2">
-              <BankDot color={b.color} /> {b.nombre}
-            </li>
-          ))}
+        {banks.data?.map((b) => (
+          <li key={b.key} className="flex items-center gap-2">
+            <BankLogo bank={b} size="sm" /> {b.nombre}
+          </li>
+        ))}
       </ul>
     </Section>
   );
@@ -202,8 +201,7 @@ function RemoveDevice({ id }: { id: string }) {
 
 function AccountsSection() {
   const { data } = useAccounts();
-  const banks = useBanks();
-  const color = useBankColor();
+  const findBank = useFindBank();
   const remove = useRemoveAccount();
   return (
     <Section id="cuentas" title="Dónde recibes" text="Si agregas tus cuentas, te avisamos cuando un comprobante sea de una transferencia a otra cuenta." action={<AddAccount />}>
@@ -213,9 +211,9 @@ function AccountsSection() {
         <Rows>
           {data.map((a) => (
             <li key={a.id} className="flex items-center gap-3 py-2 first:pt-0 last:pb-0">
-              <BankDot color={color(a.bankKey)} />
+              <BankLogo bank={findBank(a.bankKey)} size="lg" />
               <p className="min-w-0 flex-1 truncate">
-                <span className="font-medium">{banks.data?.find((b) => b.key === a.bankKey)?.nombre ?? a.bankKey}</span>
+                <span className="font-medium">{findBank(a.bankKey)?.nombre ?? a.bankKey}</span>
                 <span className="text-ink-soft">
                   {a.last4 ? ` termina en ${a.last4}` : ""}
                   {a.label ? `, ${a.label}` : ""}

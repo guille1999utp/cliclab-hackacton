@@ -2,6 +2,7 @@
 
 import { Copy01Icon, Image02Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { useState, type ReactNode } from "react";
+import { BankLogo, useFindBank } from "@/components/ui/bank-logo";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Modal } from "@/components/ui/modal/modal";
@@ -39,6 +40,7 @@ export function PaymentDetailModal() {
 }
 
 function Detail({ payment: p }: { payment: PaymentDetail }) {
+  const findBank = useFindBank();
   const look = paymentLook(p.status, p.origin);
   const notice = p.notices[0];
   const source =
@@ -58,7 +60,15 @@ function Detail({ payment: p }: { payment: PaymentDetail }) {
 
       <dl className="grid grid-cols-2 gap-x-4 gap-y-4">
         <Fact label="Fecha y hora">{formatBogota(p.occurredAt)}</Fact>
-        <Fact label="Banco">{p.bankLabel ?? "Sin dato"}</Fact>
+        <Fact label="Banco">
+          {p.bankLabel ? (
+            <span className="flex items-center gap-2">
+              <BankLogo bank={findBank(p.bankLabel)} size="sm" /> {p.bankLabel}
+            </span>
+          ) : (
+            "Sin dato"
+          )}
+        </Fact>
         <Fact label="Referencia">{p.reference ? <CopyText text={p.reference} /> : "Sin dato"}</Fact>
         <Fact label="Cuenta destino">{p.accountLabel ?? (p.destinationLast4 ? `Termina en ${p.destinationLast4}` : "Sin dato")}</Fact>
         <div className="col-span-2">

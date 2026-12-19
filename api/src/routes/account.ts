@@ -22,7 +22,7 @@ const phone = z.string({ error: "Escribe el número de WhatsApp." }).transform((
 });
 
 const receivingAccount = z.object({
-  bankKey: z.string().refine((key) => bankByKey(key), "Ese banco no está en la lista."),
+  bankKey: z.string().refine((key) => bankByKey(key)?.activo, "Ese banco no está en la lista."),
   last4: z.string().regex(/^\d{4}$/, "Son los últimos 4 dígitos.").nullish(),
   label: z.string().trim().max(40).nullish(),
 });

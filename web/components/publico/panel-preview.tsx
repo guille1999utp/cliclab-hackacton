@@ -12,9 +12,9 @@ import type { Bank, Dashboard, Payment } from "@/lib/types";
 
 /** Datos inventados. Los componentes son los mismos del panel. */
 const BANKS: Bank[] = [
-  { key: "nequi", nombre: "Nequi", color: "#da0081", prioridad: 1, pideUltimos4: false },
-  { key: "bancolombia", nombre: "Bancolombia", color: "#fdda24", prioridad: 2, pideUltimos4: true },
-  { key: "daviplata", nombre: "Daviplata", color: "#ed1c27", prioridad: 3, pideUltimos4: false },
+  { key: "NEQUI", nombre: "Nequi", color: "#da0081", prioridad: 1, pideUltimos4: false },
+  { key: "BANCOLOMBIA", nombre: "Bancolombia", color: "#fdda24", prioridad: 2, pideUltimos4: true },
+  { key: "DAVIPLATA", nombre: "Daviplata", color: "#ed1c27", prioridad: 3, pideUltimos4: false },
 ];
 
 const HOURS: Dashboard["byHour"] = [

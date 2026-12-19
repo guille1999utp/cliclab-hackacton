@@ -78,10 +78,16 @@ describe("avisos del celular", () => {
 
   it("reconoce el banco de un SMS", () => {
     expect(bankForSms("dato-privado", "Recibiste $1.000")).toBe("BANCOLOMBIA");
-    expect(bankForSms("dato-privado", "BBVA: abono por $1.000")).toBe("BBVA");
+    expect(bankForSms("dato-privado", "Davivienda: abono por $1.000")).toBe("DAVIVIENDA");
     expect(bankForSms("dato-privado", "DaviPlata: recibiste $1.000")).toBe("DAVIPLATA");
     expect(bankForSms("99999", "Bancolombia: recibiste $1.000 desde Nequi")).toBe("BANCOLOMBIA");
     expect(bankForSms("99999", "Tu pedido va en camino")).toBeNull();
+  });
+
+  it("un banco apagado no se lee ni se confunde con otro", () => {
+    expect(bankForSms("dato-privado", "BBVA: abono por $1.000")).toBeNull();
+    expect(bankForSms("99999", "Movii: recibiste $1.000 desde Nequi")).toBeNull();
+    expect(bankForPush("dato-privado", "BBVA")).toBeNull();
   });
 
   it("un SMS desde un número de celular nunca es de un banco", () => {
