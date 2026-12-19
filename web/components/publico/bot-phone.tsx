@@ -103,10 +103,10 @@ export function BotPhone({ className }: { className?: string }) {
   }
 
   return (
-    <div ref={ref} className={cn("relative mx-auto w-full max-w-[25rem]", className)}>
+    <div ref={ref} className={cn("relative mx-auto w-full", className)}>
       <div className="relative h-full animate-rise [animation-delay:200ms]">
-        <div className="h-full overflow-hidden [mask-image:linear-gradient(to_bottom,black_74%,transparent_97%)]">
-          <div className="h-[max(52rem,108%)] rounded-[3.6rem] bg-ink p-[0.7rem] shadow-raised">
+        <div className="h-full overflow-hidden [mask-image:linear-gradient(to_bottom,black_80%,transparent)]">
+          <div className="h-[max(56rem,112%)] rounded-[3.6rem] bg-ink p-[0.7rem] shadow-raised">
             <div className="relative flex h-full flex-col overflow-hidden rounded-[2.95rem] bg-paper">
               <div className="flex h-12 shrink-0 items-center justify-between bg-card px-8 pt-2 text-sm font-semibold tabular-nums">
                 <span>10:42</span>
@@ -123,7 +123,7 @@ export function BotPhone({ className }: { className?: string }) {
                 </div>
               </div>
 
-              <div className="px-4 pt-5">
+              <div className="px-4 pt-5 xl:px-5 lg:[@media(max-height:51rem)]:[zoom:0.82]">
                 <AnimatePresence mode="wait" initial={false}>
                   <motion.div key={current.key} {...ENTER} exit={{ opacity: 0, filter: "blur(12px)", transition: { duration: 0.25 } }} className="grid gap-3">
                     <ReceiptBubble item={current} />
@@ -180,7 +180,7 @@ const Time = ({ read = false }: { read?: boolean }) => (
 /** La captura que mandó el cliente, como la ve el cajero. */
 function ReceiptBubble({ item }: { item: Case }) {
   return (
-    <div className="ml-auto w-[15.5rem] rounded-[1.5rem] rounded-tr-md bg-lime p-1.5">
+    <div className="ml-auto w-[15.5rem] rounded-[1.5rem] rounded-tr-md bg-lime p-1.5 xl:w-[17rem]">
       <div className="rounded-[1.15rem] bg-card px-4 py-4 text-center">
         <span className="mx-auto grid size-9 place-items-center rounded-full bg-indigo/10 text-indigo">
           <Icon icon={Tick02Icon} strokeWidth={2.4} />
@@ -217,7 +217,7 @@ const Typing = () => (
 
 function VerdictBubble({ item: { verdict } }: { item: Case }) {
   return (
-    <motion.div {...ENTER} className="w-[17.5rem] rounded-[1.5rem] rounded-tl-md bg-card p-1.5">
+    <motion.div {...ENTER} className="w-[17.5rem] rounded-[1.5rem] rounded-tl-md bg-card p-1.5 xl:w-[21rem]">
       <div className={cn("flex items-center gap-2.5 rounded-[1.15rem] px-3.5 py-3", verdict.tone)}>
         <Icon icon={verdict.icon} draw className="size-6" strokeWidth={2} />
         <p className="leading-tight font-semibold">{verdict.title}</p>
