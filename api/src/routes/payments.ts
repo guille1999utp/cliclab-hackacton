@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { Router } from "express";
 import { z } from "zod";
+import { bankByKey } from "../banks/catalog.js";
 import { prisma } from "../db.js";
 import { events } from "../events.js";
 import { HttpError, notFound } from "../lib/http-error.js";
@@ -9,6 +10,7 @@ import { bogotaDayRange } from "../lib/time.js";
 import { resolveNotFound } from "../matching/index.js";
 import { withBusinessLock } from "../matching/lock.js";
 import { sessionBusiness } from "../middleware/session.js";
+import { bankLabelFor } from "../receipts/bank-label.js";
 import { addMoney, day, filters, pageQuery, slice } from "./query.js";
 import { toNotice, toPayment, toSuspicious, withPayments } from "./serialize.js";
 
@@ -24,13 +26,29 @@ const WHERE_STATUS: Record<Status, Prisma.PaymentWhereInput> = {
   NOT_FOUND: { status: "NOT_FOUND" },
 };
 
+const pesos = z.coerce.number("El monto va en números.").int("El monto va sin centavos.").min(0, "El monto no puede ser negativo.").max(1e12 - 1, "Ese monto es muy grande.");
+
 const listQuery = z.object({
   status: z.enum(STATUSES, "Ese estado no existe.").optional(),
   q: z.string().trim().max(80, "Busca con menos de 80 caracteres.").optional(),
   from: day.optional(),
   to: day.optional(),
+  /** Claves de bancos.json separadas por coma: `NEQUI,BANCOLOMBIA`. */
+  bank: z
+    .string()
+    .transform((v) => [...new Set(v.split(",").filter(Boolean))])
+    .refine((keys) => keys.every((key) => bankByKey(key)), "Ese banco no existe.")
+    .optional(),
+  min: pesos.optional(),
+  max: pesos.optional(),
   ...pageQuery(12),
 });
+
+/** Como puede haber quedado guardado un banco: con el nombre del catálogo o con el del lector de comprobantes. */
+function bankLabels(key: string): string[] {
+  const name = bankByKey(key)!.nombre;
+  return [name, bankLabelFor(name)!];
+}
 
 function search(q: string): Prisma.PaymentWhereInput {
   const contains = { contains: q, mode: "insensitive" as const };
@@ -45,6 +63,8 @@ paymentsRouter.get("/payments", async (req, res) => {
   const where: Prisma.PaymentWhereInput = {
     businessId,
     occurredAt: { gte: query.from && bogotaDayRange(query.from).from, lt: query.to && bogotaDayRange(query.to).to },
+    amount: { gte: query.min, lte: query.max },
+    bankLabel: query.bank?.length ? { in: query.bank.flatMap(bankLabels) } : undefined,
     AND: [query.status ? WHERE_STATUS[query.status] : {}, query.q ? search(query.q) : {}],
   };
   const [data, groups] = await Promise.all([

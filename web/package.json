@@ -20,6 +20,7 @@
     "libphonenumber-js": "^1.13.19",
     "motion": "^15.0.3",
     "next": "16.5.3",
+    "pdfjs-dist": "^6.5.438",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-phone-number-input": "^3.4.18",

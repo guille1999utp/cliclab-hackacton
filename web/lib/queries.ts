@@ -15,8 +15,8 @@ export const useMe = () => useQuery({ ...meQuery, refetchInterval: SLOW });
 export const useBanks = () => useQuery({ queryKey: ["banks"], queryFn: () => api.get<Bank[]>("/banks"), staleTime: Infinity });
 export const useDashboard = (date: string) => useQuery({ queryKey: ["dashboard", date], queryFn: () => api.get<Dashboard>(`/dashboard?date=${date}`), refetchInterval: LIVE });
 
-export const usePayments = (query: string) =>
-  useQuery({ queryKey: ["payments", query], queryFn: () => api.get<PaymentPage>(`/payments?${query}`), refetchInterval: LIVE, placeholderData: keepPreviousData });
+export const usePayments = (query: string, enabled = true) =>
+  useQuery({ queryKey: ["payments", query], queryFn: () => api.get<PaymentPage>(`/payments?${query}`), enabled, refetchInterval: LIVE, placeholderData: keepPreviousData });
 
 export const usePayment = (id: string | null) =>
   useQuery({ queryKey: ["payment", id], queryFn: () => api.get<PaymentDetail>(`/payments/${encodeURIComponent(id!)}`), enabled: Boolean(id), refetchInterval: LIVE });

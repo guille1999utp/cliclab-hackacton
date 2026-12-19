@@ -140,7 +140,9 @@ Los números cambian con una animación corta de conteo cuando sube el valor.
 
 Datos: `GET /payments?…` con los filtros de la URL, cada 5 s.
 
-**Filtros** (en la URL):
+**Filtros** (todos en la URL, se comparten con el enlace):
+- **En el celular** solo se ven el buscador (blanco, sin borde) y, al lado, el botón de filtros. Abre una **pantalla completa** con estado, fechas, monto mínimo y máximo, y banco (varios a la vez). Abajo, «Limpiar» y «Ver N pagos», con la cuenta en vivo. Lo puesto queda como etiquetas que se quitan con un toque.
+- **En pantallas grandes** siguen a la vista los estados y las fechas, y el mismo botón agrega monto y banco.
 - Pestañas de estado: Todos · Verificados · Esperando al banco · Sin comprobante · No encontrados.
 - Buscador `q`: «Nombre, referencia o monto».
 - Rango de días: Hoy · Ayer · 7 días · Personalizado.
@@ -161,10 +163,17 @@ Datos: `GET /payments?…` con los filtros de la URL, cada 5 s.
 
 Paginación de 12. Clic en una fila → agrega `?detalle=<id>` a la URL y abre el detalle.
 
-**Detalle** (Sheet lateral; en móvil, hoja desde abajo). Datos: `GET /payments/:id`.
+**Subir comprobante** (botón flotante, `POST /receipts`): se lee con el mismo camino del bot y dice si cruza, si todavía no, si está repetido, si fue a otra cuenta o si no es un comprobante.
+- **Celular:** hoja con «Tomar una foto», «Elegir de mis fotos» y «Subir un archivo».
+- **Computador:** el clic abre los archivos. Al arrastrar uno, toda la pantalla se activa: el comprobante sigue el cursor y, al soltarlo, entra por la ranura del logo. También se puede pegar.
+- Acepta imágenes y PDF. Del PDF se lee la primera página, convertida a imagen en el navegador.
+
+**Ayudas:** «Ver estados» explica cada estado y «Cómo funciona» es una guía paso a paso de cada módulo. **Sonido de pagos** dice en voz alta cada pago que entra; se escogen voz, velocidad, volumen y qué dice.
+
+**Detalle** (panel a la derecha; en el celular, pantalla completa). Datos: `GET /payments/:id`.
 - **Encabezado** con el color del estado en degradado suave, el monto grande y la insignia.
 - **Datos del pago:** cliente, fecha y hora, banco, referencia (con botón copiar), cuenta destino.
-- **Cómo llegó:** «Comprobante por WhatsApp de {reportedByName} a las {hora}» o «Aviso del banco por {correo · notificación de la app del banco · SMS} a las {hora}» (según `channel`: `EMAIL`, `PUSH`, `SMS`).
+- **Cómo llegó:** «Comprobante por WhatsApp de {reportedByName} a las {hora}», «Comprobante subido en el panel» o «Aviso del banco por {correo · notificación de la app del banco · SMS} a las {hora}» (según `channel`: `EMAIL`, `PUSH`, `SMS`).
 - **Quién lo confirmó** (línea de tiempo vertical):
   1. «Comprobante recibido», con hora.
   2. «Aviso del banco», con hora y el extracto del correo (`notices[].excerpt`).

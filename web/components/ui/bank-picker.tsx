@@ -1,11 +1,9 @@
 "use client";
 
-import { Tick02Icon } from "@hugeicons/core-free-icons";
 import { AnimatePresence, motion } from "motion/react";
 import { useBanks } from "@/lib/queries";
-import { cn } from "@/lib/cn";
 import { BankLogo } from "./bank-logo";
-import { Icon } from "./icon";
+import { Chip } from "./chip";
 import { Skeleton } from "./states";
 
 /** Bancos elegidos → últimos 4 dígitos (vacío si no los puso). */
@@ -37,11 +35,10 @@ export function BankPicker({ value, onChange, single = false, withLast4 = true }
         {banks.map((bank) => {
           const on = bank.key in value;
           return (
-            <button key={bank.key} type="button" aria-pressed={on} onClick={() => toggle(bank.key)} className={cn("inline-flex h-12 items-center gap-2.5 rounded-2xl pr-4 pl-2.5 text-[0.95rem] transition-[background-color,color,box-shadow,transform] duration-200 active:scale-[0.96]", on ? "bg-ink text-white" : "bg-(--field-fill) ring-1 ring-(--field-line) hover:ring-ink/30")}>
+            <Chip key={bank.key} on={on} onClick={() => toggle(bank.key)} className="pl-2.5">
               <BankLogo bank={bank} />
               {bank.nombre}
-              {on ? <Icon icon={Tick02Icon} draw className="size-4 text-lime" strokeWidth={2.6} /> : null}
-            </button>
+            </Chip>
           );
         })}
       </div>

@@ -54,11 +54,17 @@
     50% { opacity: 0.45; }
   }
   --animate-scan: scan 1.5s ease-in-out infinite alternate;
+  --animate-horizon: horizon 3.3s linear infinite;
   --animate-fade: fade 0.35s ease-out both;
 
   @keyframes scan {
     from { transform: translateY(-60%); }
     to { transform: translateY(240%); }
+  }
+  @keyframes horizon {
+    from { opacity: 0; scale: 0.35; }
+    25% { opacity: 1; }
+    to { opacity: 0; scale: 1.7; }
   }
   @keyframes fade {
     from { opacity: 0; }

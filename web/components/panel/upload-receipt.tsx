@@ -2,7 +2,7 @@
 
 import { HelpCircleIcon, Image02Icon, ImageUpload01Icon } from "@hugeicons/core-free-icons";
 import { useQueryClient } from "@tanstack/react-query";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, useMotionValue } from "motion/react";
 import Link from "next/link";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Button, buttonClass } from "@/components/ui/button";
@@ -13,49 +13,50 @@ import { Skeleton } from "@/components/ui/states";
 import { ATTEMPT_LOOK, LookBadge, paymentLook } from "@/components/ui/status-badge";
 import { toast } from "@/components/ui/toast";
 import { api, errorText } from "@/lib/api";
+import { useMediaQuery } from "@/lib/hooks";
 import { MONEY } from "@/lib/queries";
+import { isReceiptFile, receiptImage } from "@/lib/receipt-file";
 import type { ReceiptVerdict } from "@/lib/types";
+import { DropStage, type DropState } from "./drop-stage";
+import { ReceiptSources, type Source } from "./receipt-sources";
 
 interface Item {
   id: string;
   file: File;
-  url: string;
+  /** Vacío mientras se abre un PDF. */
+  url: string | null;
   verdict?: ReceiptVerdict;
   error?: string;
 }
 
-const LARGE = 4_000_000;
-const isImage = (file: File) => file.type.startsWith("image/") || /\.hei[cf]$/i.test(file.name);
+const ACCEPT: Record<Source, string> = { camera: "image/*", photos: "image/*", file: "image/*,.heic,.heif,application/pdf" };
 
-/** Las fotos muy pesadas se achican antes de subir. Si el navegador no sabe abrirla, va como está. */
-async function lighten(file: File): Promise<Blob> {
-  if (file.size <= LARGE) return file;
-  try {
-    const bitmap = await createImageBitmap(file);
-    const scale = Math.min(1, 2400 / Math.max(bitmap.width, bitmap.height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(bitmap.width * scale);
-    canvas.height = Math.round(bitmap.height * scale);
-    canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    return await new Promise((resolve) => canvas.toBlob((blob) => resolve(blob ?? file), "image/jpeg", 0.85));
-  } catch {
-    return file;
-  }
+/** Lo que se sabe del archivo antes de soltarlo: cuántos son y de qué tipo. Sin tipo, se acepta (HEIC). */
+function peek(e: DragEvent) {
+  const items = [...(e.dataTransfer?.items ?? [])].filter((i) => i.kind === "file");
+  const good = items.filter((i) => !i.type || i.type.startsWith("image/") || i.type === "application/pdf");
+  return { count: Math.max(1, good.length), wrong: items.length > 0 && !good.length };
 }
 
 /** Botón flotante y zona de soltar en toda la pantalla: lee el comprobante y dice si cruza. */
 export function UploadReceipt({ onSeePayment }: { onSeePayment: (id: string) => void }) {
   const client = useQueryClient();
-  const input = useRef<HTMLInputElement>(null);
+  const inputs = { camera: useRef<HTMLInputElement>(null), photos: useRef<HTMLInputElement>(null), file: useRef<HTMLInputElement>(null) };
+  const phone = useMediaQuery("(max-width: 1023px)");
   const queue = useRef(Promise.resolve());
   const [items, setItems] = useState<Item[]>([]);
   const [open, setOpen] = useState(false);
-  const [over, setOver] = useState(false);
+  const [choosing, setChoosing] = useState(false);
+  const [drop, setDrop] = useState<DropState | null>(null);
+  const x = useMotionValue(0);
+  const y = useMotionValue(0);
 
   async function review(item: Item) {
     let result: Partial<Item>;
     try {
-      result = { verdict: await api.upload<ReceiptVerdict>("/receipts", await lighten(item.file)) };
+      const image = await receiptImage(item.file);
+      if (!item.url) setItems((all) => all.map((i) => (i.id === item.id ? { ...i, url: URL.createObjectURL(image) } : i)));
+      result = { verdict: await api.upload<ReceiptVerdict>("/receipts", image) };
       MONEY.forEach((key) => void client.invalidateQueries({ queryKey: [key] }));
     } catch (err) {
       result = { error: errorText(err) };
@@ -67,9 +68,9 @@ export function UploadReceipt({ onSeePayment }: { onSeePayment: (id: string) => 
   const enqueue = (item: Item) => (queue.current = queue.current.then(() => review(item)));
 
   function add(files: File[]) {
-    const images = files.filter(isImage);
-    if (!images.length) return toast("Solo leemos imágenes: JPG, PNG, WebP o HEIC.", "error");
-    const added = images.map((file) => ({ id: crypto.randomUUID(), file, url: URL.createObjectURL(file) }));
+    const images = files.filter(isReceiptFile);
+    if (!images.length) return toast("Solo leemos imágenes y PDF.", "error");
+    const added = images.map((file) => ({ id: crypto.randomUUID(), file, url: file.type.startsWith("image/") ? URL.createObjectURL(file) : null }));
     setItems(open ? [...added, ...items] : added);
     setOpen(true);
     added.forEach(enqueue);
@@ -80,88 +81,107 @@ export function UploadReceipt({ onSeePayment }: { onSeePayment: (id: string) => 
     void enqueue(item);
   }
 
+  function pick(source: Source) {
+    setChoosing(false);
+    inputs[source].current?.click();
+  }
+  /** En el celular se escoge de dónde; en el computador se abren los archivos de una vez. */
+  const start = () => (phone ? setChoosing(true) : pick("file"));
+
   const onFiles = useEffectEvent(add);
   useEffect(() => {
-    // Cada elemento por el que pasa el archivo avisa entrada y salida: se sale de verdad al llegar a cero.
-    let depth = 0;
+    // No se cuentan entradas y salidas: los navegadores no siempre las emparejan. Mientras el
+    // archivo esté encima llega `dragover` sin parar, así que el silencio es que ya se fue.
+    let active = false;
+    let silence: ReturnType<typeof setTimeout> | undefined;
     const carriesFiles = (e: DragEvent) => Boolean(e.dataTransfer?.types.includes("Files"));
-    const enter = (e: DragEvent) => {
+    const close = () => {
+      active = false;
+      setDrop((d) => (d?.phase === "in" ? d : null));
+    };
+    const closeIn = (ms: number) => {
+      clearTimeout(silence);
+      silence = setTimeout(close, ms);
+    };
+    const over = (e: DragEvent) => {
       if (!carriesFiles(e)) return;
       e.preventDefault();
-      depth++;
-      setOver(true);
-    };
-    const move = (e: DragEvent) => {
-      if (carriesFiles(e)) e.preventDefault();
+      closeIn(900);
+      if (active) {
+        x.set(e.clientX);
+        y.set(e.clientY);
+        return;
+      }
+      active = true;
+      x.jump(e.clientX);
+      y.jump(e.clientY);
+      setDrop({ phase: "over", from: { x: e.clientX, y: e.clientY }, ...peek(e) });
     };
     const leave = (e: DragEvent) => {
-      if (!carriesFiles(e)) return;
-      depth = Math.max(0, depth - 1);
-      if (!depth) setOver(false);
+      if (active && !e.relatedTarget) closeIn(200);
     };
     const drop = (e: DragEvent) => {
       if (!carriesFiles(e)) return;
       e.preventDefault();
-      depth = 0;
-      setOver(false);
-      onFiles([...e.dataTransfer!.files]);
+      clearTimeout(silence);
+      active = false;
+      const files = [...e.dataTransfer!.files];
+      const good = files.filter(isReceiptFile).length;
+      const from = { x: e.clientX, y: e.clientY };
+      setDrop((d) => (good ? { from, ...d, phase: "in", wrong: false, count: good } : null));
+      onFiles(files);
     };
     const paste = (e: ClipboardEvent) => {
-      const images = [...(e.clipboardData?.files ?? [])].filter(isImage);
+      const images = [...(e.clipboardData?.files ?? [])].filter(isReceiptFile);
       if (images.length) onFiles(images);
     };
-    window.addEventListener("dragenter", enter);
-    window.addEventListener("dragover", move);
+    window.addEventListener("dragenter", over);
+    window.addEventListener("dragover", over);
     window.addEventListener("dragleave", leave);
     window.addEventListener("drop", drop);
     window.addEventListener("paste", paste);
     return () => {
-      window.removeEventListener("dragenter", enter);
-      window.removeEventListener("dragover", move);
+      clearTimeout(silence);
+      window.removeEventListener("dragenter", over);
+      window.removeEventListener("dragover", over);
       window.removeEventListener("dragleave", leave);
       window.removeEventListener("drop", drop);
       window.removeEventListener("paste", paste);
     };
-  }, []);
+  }, [x, y]);
 
   return (
     <>
-      <input
-        ref={input}
-        type="file"
-        accept="image/*,.heic,.heif"
-        multiple
-        hidden
-        onChange={(e) => {
-          const files = [...(e.target.files ?? [])];
-          e.target.value = "";
-          if (files.length) add(files);
-        }}
-      />
-      <Button data-tour="subir" size="lg" onClick={() => input.current?.click()} className="fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 px-5 shadow-raised sm:right-6 lg:right-8 lg:bottom-8">
+      {(Object.keys(ACCEPT) as Source[]).map((source) => (
+        <input
+          key={source}
+          ref={inputs[source]}
+          data-source={source}
+          type="file"
+          accept={ACCEPT[source]}
+          capture={source === "camera" ? "environment" : undefined}
+          multiple={source !== "camera"}
+          hidden
+          onChange={(e) => {
+            const files = [...(e.target.files ?? [])];
+            e.target.value = "";
+            if (files.length) add(files);
+          }}
+        />
+      ))}
+      <Button data-tour="subir" size="lg" onClick={start} className="fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 px-5 shadow-raised sm:right-6 lg:right-8 lg:bottom-8">
         <Icon icon={ImageUpload01Icon} /> Subir comprobante
       </Button>
 
-      <AnimatePresence>
-        {over ? (
-          <motion.div initial={{ opacity: 0, scale: 1.02 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 1.02 }} transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }} className="pointer-events-none fixed inset-3 z-[180] grid place-items-center rounded-4xl bg-indigo/94 text-center text-paper shadow-raised">
-            <div className="px-6">
-              <span className="mx-auto grid size-24 place-items-center rounded-panel bg-lime text-ink">
-                <Icon icon={ImageUpload01Icon} draw className="size-11" />
-              </span>
-              <p className="mt-7 font-display text-4xl leading-tight font-bold tracking-[-0.04em] sm:text-5xl">Suelta el comprobante</p>
-              <p className="mt-3 text-lg text-paper/85">Lo leemos y te decimos si cruza con un pago.</p>
-            </div>
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
+      <AnimatePresence>{drop ? <DropStage key="soltar" state={drop} x={x} y={y} onDone={() => setDrop(null)} /> : null}</AnimatePresence>
+      <ReceiptSources open={choosing} onOpenChange={setChoosing} onPick={pick} />
 
       <Modal
         open={open}
         onOpenChange={setOpen}
         title={items.length > 1 ? "Tus comprobantes" : "Tu comprobante"}
         footer={
-          <Button variant="soft" onClick={() => input.current?.click()} className="w-full">
+          <Button variant="soft" onClick={start} className="w-full">
             <Icon icon={ImageUpload01Icon} /> Subir otro
           </Button>
         }
@@ -193,7 +213,7 @@ function Thumb({ item }: { item: Item }) {
   const reading = !item.verdict && !item.error;
   return (
     <div className="relative grid h-44 w-28 shrink-0 place-items-center overflow-hidden rounded-2xl bg-paper text-ink-soft sm:h-52 sm:w-34">
-      {broken ? (
+      {broken || !item.url ? (
         <Icon icon={Image02Icon} className="size-7" />
       ) : (
         // eslint-disable-next-line @next/next/no-img-element

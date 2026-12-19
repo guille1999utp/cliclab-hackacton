@@ -24,7 +24,7 @@ export const TOURS: { href: string; label: string; steps: TourStep[] }[] = [
     steps: [
       { target: "estados", title: "Cada pago tiene un estado", text: "Verificado quiere decir que el banco ya lo confirmó. A los demás les falta algo." },
       { target: "resumen", title: "Cuánto suman", text: "La barra reparte la plata por estado. En «Ver estados» te explicamos qué significa cada uno." },
-      { target: "buscar", title: "Encuentra un pago", text: "Búscalo por nombre, referencia o monto, y escoge las fechas que quieres ver." },
+      { target: "buscar", title: "Encuentra un pago", text: "Búscalo por nombre, referencia o monto. En el botón de filtros escoges fechas, banco y cuánta plata." },
       { target: "lista", title: "Todo el detalle", text: "Toca un pago y se abre con su comprobante, el aviso del banco y quién lo mandó." },
       { target: "subir", title: "Revisa un comprobante aquí", text: "Súbelo con este botón o arrástralo a cualquier parte de esta pantalla. Te decimos si cruza o no." },
     ],

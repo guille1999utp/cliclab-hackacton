@@ -26,6 +26,16 @@ export function useNow(everyMs = 10_000): number {
   return now;
 }
 
+/** El valor, cuando lleva un momento quieto. */
+export function useDebounced<T>(value: T, ms: number): T {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => {
+    const id = setTimeout(() => setSettled(value), ms);
+    return () => clearTimeout(id);
+  }, [value, ms]);
+  return settled;
+}
+
 /**
  * Filtros en la URL: se comparten, se recargan y se vuelve atrás. `push` deja
  * una entrada en el historial (abrir un detalle); sin él, reemplaza (filtrar).
