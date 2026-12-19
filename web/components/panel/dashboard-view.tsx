@@ -37,7 +37,7 @@ export function DashboardView() {
       {data ? (
         <div data-tour="kpis" className="grid grid-cols-3 gap-2 sm:gap-2.5 lg:grid-cols-[1.7fr_1fr_1fr_1fr]">
           <Kpi href={`/pagos?desde=${today}&hasta=${today}`} label="Entró hoy" note={entered(data.kpis.verified + data.kpis.unconfirmed)} main>
-            <CountUp value={data.totals.received} money />
+            <CountUp value={data.totals.entered ?? data.totals.received} money />
           </Kpi>
           <Kpi href="/pagos?estado=PENDING" label="Esperando al banco" note="Comprobantes sin aviso todavía">
             <CountUp value={data.kpis.pending} />

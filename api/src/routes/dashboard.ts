@@ -49,7 +49,8 @@ dashboardRouter.get("/dashboard", async (req, res) => {
 
   res.json({
     date,
-    totals: { received: sum("amount", received), count: sum("count", () => true) },
+    // `received` es solo lo verificado: la app del celular le suma lo demás por su cuenta.
+    totals: { received: sum("amount", verified), entered: sum("amount", received), count: sum("count", () => true) },
     kpis: {
       verified: sum("count", verified),
       pending: sum("count", pending),

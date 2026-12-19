@@ -137,7 +137,8 @@ export interface PaymentDetail extends Payment {
 
 export interface Dashboard {
   date: string;
-  totals: { received: number; count: number };
+  /** `received` es lo verificado; `entered`, todo lo que entró por el banco. */
+  totals: { received: number; entered?: number; count: number };
   kpis: { verified: number; pending: number; unconfirmed: number; suspicious: number };
   /** `verified` es todo lo que entró por el banco, con o sin comprobante. */
   byHour: { hour: number; verified: number; pending: number }[];
