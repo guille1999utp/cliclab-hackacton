@@ -42,6 +42,14 @@ export const toNotice = (n: BankNotice, paymentStatus: PaymentStatus | null) => 
   paymentStatus,
 });
 
+/** Lo que el panel dice en voz alta cuando entra plata. */
+export const toIncoming = (n: BankNotice, payment: Pick<Payment, "payerName" | "bankLabel"> | null) => ({
+  id: n.id,
+  amount: n.amount?.toNumber() ?? 0,
+  payerName: n.payerName ?? payment?.payerName ?? null,
+  bankLabel: bankByKey(n.bankKey)?.nombre ?? payment?.bankLabel ?? null,
+});
+
 export const withPayments = { payment: true, originalPayment: true } as const;
 
 export const toSuspicious = (s: SuspiciousAttempt & { payment: Payment | null; originalPayment: Payment | null }) => ({

@@ -14,7 +14,7 @@ import { useDevNotice } from "@/lib/queries";
 export function LabView() {
   const [amount, setAmount] = useState("");
   const [payer, setPayer] = useState("");
-  const [bank, setBank] = useState<BankSelection>({ nequi: "" });
+  const [bank, setBank] = useState<BankSelection>({ NEQUI: "" });
   const [error, setError] = useState<string | null>(null);
   const send = useDevNotice();
   const digits = Number(amount.replace(/\D/g, ""));

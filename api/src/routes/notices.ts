@@ -13,7 +13,7 @@ import { errorTag } from "../lib/text.js";
 import { sessionBusiness } from "../middleware/session.js";
 import { storeNotice } from "../notices/ingest.js";
 import { filters, pageQuery, slice } from "./query.js";
-import { toNotice, toPayment } from "./serialize.js";
+import { toIncoming, toNotice, toPayment } from "./serialize.js";
 
 /** Avisos del banco, «Revisar ahora» y el simulador de la demo. */
 export const noticesRouter = Router();
@@ -36,6 +36,27 @@ noticesRouter.get("/notices", async (req, res) => {
     prisma.bankNotice.count({ where }),
   ]);
   res.json({ data: data.map((n) => toNotice(n, n.payment?.status ?? null)), page, pageSize, total });
+});
+
+/** Una primera lectura de Gmail trae correos de ayer: eso no se anuncia. */
+export const JUST_IN_MS = 10 * 60_000;
+const incomingQuery = z.object({ after: z.iso.datetime("after va en formato ISO.").optional() });
+
+/** La plata que entró después de `after`, para decirla en voz alta. Sin `after`, solo desde dónde contar. */
+noticesRouter.get("/notices/incoming", async (req, res) => {
+  const { id: businessId } = sessionBusiness(req);
+  const { after } = incomingQuery.parse(filters(req));
+  if (!after) {
+    const last = await prisma.bankNotice.findFirst({ where: { businessId }, orderBy: { createdAt: "desc" }, select: { createdAt: true } });
+    return void res.json({ data: [], cursor: last?.createdAt ?? new Date(0) });
+  }
+  const notices = await prisma.bankNotice.findMany({
+    where: { businessId, isIncome: true, status: { not: "IGNORED" }, createdAt: { gt: new Date(after) }, receivedAt: { gte: new Date(Date.now() - JUST_IN_MS) } },
+    include: { payment: { select: { payerName: true, bankLabel: true } } },
+    orderBy: { createdAt: "asc" },
+    take: 50,
+  });
+  res.json({ data: notices.map((n) => toIncoming(n, n.payment)), cursor: notices.at(-1)?.createdAt ?? after });
 });
 
 noticesRouter.post("/gmail/sync", async (req, res) => {

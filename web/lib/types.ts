@@ -67,6 +67,14 @@ export interface Payment {
   receiptUrl: string | null;
 }
 
+/** Plata que acaba de entrar, lista para anunciarse. */
+export interface Incoming {
+  id: string;
+  amount: number;
+  payerName: string | null;
+  bankLabel: string | null;
+}
+
 export interface BankNotice {
   id: string;
   channel: NoticeChannel;

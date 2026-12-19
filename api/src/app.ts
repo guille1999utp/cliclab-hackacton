@@ -11,6 +11,7 @@ import { receiptsRouter } from "./receipts/router.js";
 import { accountRouter } from "./routes/account.js";
 import { dashboardRouter } from "./routes/dashboard.js";
 import { devicesRouter, phoneRouter } from "./routes/devices.js";
+import { liveRouter } from "./routes/live.js";
 import { noticesRouter } from "./routes/notices.js";
 import { paymentsRouter } from "./routes/payments.js";
 import { suspiciousRouter } from "./routes/suspicious.js";
@@ -52,6 +53,7 @@ export function createApp() {
     paymentsRouter,
     suspiciousRouter,
     noticesRouter,
+    liveRouter,
     devicesRouter,
     receiptsRouter,
     assistantRouter,

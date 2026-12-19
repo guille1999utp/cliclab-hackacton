@@ -19,7 +19,9 @@ import { useSidebar } from "@/lib/hooks";
 import { useDashboard, useMe } from "@/lib/queries";
 import type { Me } from "@/lib/types";
 import { useSignOut } from "@/lib/use-sign-out";
+import { LiveMoney } from "./live-money";
 import { NAV, type NavItem } from "./nav";
+import { SoundButton } from "./sound-button";
 
 /**
  * Barra lateral en escritorio, barra de abajo en el celular, y la guarda de sesión.
@@ -51,6 +53,7 @@ export function PanelShell({ known, children }: { known: boolean; children: Reac
 
   return (
     <div className="min-h-dvh">
+      {ready ? <LiveMoney /> : null}
       <aside className={cn("fixed inset-y-0 left-0 z-40 hidden flex-col gap-6 p-4 transition-[width] duration-300 ease-out-expo lg:flex", collapsed ? "w-20" : "w-64")}>
         <Link href="/inicio" aria-label="Ir al inicio" className={cn("flex h-12 items-center", collapsed ? "justify-center" : "px-2")}>
           {collapsed ? <LogoMark /> : <Logo />}
@@ -77,6 +80,7 @@ export function PanelShell({ known, children }: { known: boolean; children: Reac
               <h1 className="truncate font-display text-3xl leading-tight font-bold tracking-[-0.04em]">{current?.label}</h1>
               <p className="hidden truncate text-sm text-ink-soft sm:block">{current?.description}</p>
             </div>
+            <SoundButton />
             <div className="lg:hidden">{me.data ? <AccountButton me={me.data} compact /> : <Skeleton className="size-11 rounded-full" />}</div>
           </div>
         </header>

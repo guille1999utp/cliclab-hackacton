@@ -145,6 +145,7 @@ export async function storeNotice(data: NoticeData, ids = [data.providerId]): Pr
     ),
   );
   if (result.outcome === "MATCHED" && result.payment) events.emit("payment.verified", { payment: result.payment, via: "notice" });
+  if ((result.outcome === "MATCHED" || result.outcome === "CREATED") && result.payment) events.emit("notice.income", { notice: result.notice, payment: result.payment });
   return result;
 }
 

@@ -99,7 +99,7 @@ Commit: `Esqueleto del API con esquema y contratos`.
 
 ### 6.1 El job `gmailSync`
 
-- Corre cada `GMAIL_SYNC_SECONDS` (30). Recorre los `Business` con Gmail conectado, de a uno.
+- Corre cada `GMAIL_SYNC_SECONDS` (10). Recorre los `Business` con Gmail conectado, de a uno.
 - **Candado** en memoria por job: si la vuelta anterior sigue corriendo, esta se salta.
 - Por negocio:
   1. Token con `getAccessToken`.
@@ -256,6 +256,8 @@ Todos detrás de `requireSession`. El negocio siempre sale de la sesión. Valida
 | `POST /payments/:id/approve` | solo `PENDING` o `NOT_FOUND`. Queda `VERIFIED`, cierra sus intentos `NOT_FOUND` como `RESOLVED`. Emite `payment.verified` con `via: "manual"` |
 | `GET /suspicious` | `totals.amount` = suma de los montos de los intentos `OPEN` |
 | `POST /suspicious/:id/resolve` | `RESOLVED` (era legítimo) o `DISMISSED` (descartado), con nota opcional |
+| `GET /live` | Server-Sent Events. En `notice.income` manda `{ id, amount, payerName, bankLabel }`; en `payment.verified` y `payment.not_found`, `null`. Se renueva cada 100 s |
+| `GET /notices/incoming` | ingresos guardados después de `after` y recibidos hace 10 min o menos. Sin `after` solo devuelve el cursor |
 | `GET /notices` | incluye los `IGNORED` con su `kind`, para mostrar qué se descartó y por qué |
 | `POST /dev/notice` | crea un aviso `SIMULATED` con `providerId = "sim-" + uuid`, `receivedAt = now` y corre §8.2. Responde con el aviso y el pago que tocó. **Solo** si `ENABLE_DEV_TOOLS=true` |
 

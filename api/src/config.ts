@@ -29,7 +29,7 @@ const schema = z.object({
   KAPSO_API_KEY: optional,
   KAPSO_PHONE_NUMBER_ID: optional,
   KAPSO_WEBHOOK_SECRET: optional,
-  GMAIL_SYNC_SECONDS: z.coerce.number().min(5).default(30),
+  GMAIL_SYNC_SECONDS: z.coerce.number().min(5).default(10),
   NOT_FOUND_AFTER_MINUTES: z.coerce.number().min(1).default(10),
   ENABLE_DEV_TOOLS: flag.default(false),
 });

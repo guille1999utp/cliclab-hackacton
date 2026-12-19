@@ -50,7 +50,8 @@ export interface OnboardingInput {
   accounts: { bankKey: string; last4: string | null }[];
 }
 
-const MONEY = ["dashboard", "payments", "payment", "suspicious", "notices"];
+/** Todo lo que cambia cuando se mueve plata. */
+export const MONEY = ["dashboard", "payments", "payment", "suspicious", "notices"];
 
 export const useOnboarding = () => useAction((input: OnboardingInput) => api.post<{ business: Business }>("/onboarding", input), [], { silent: true });
 export const useApprove = () => useAction((id: string) => api.post(`/payments/${id}/approve`), MONEY);

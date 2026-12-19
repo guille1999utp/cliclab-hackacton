@@ -220,6 +220,8 @@ Base: `/api/v1`. JSON. Fechas en ISO UTC. Montos como número (`45000` = $45.000
 | `POST /payments/:id/approve` | marca VERIFIED a mano (`origin` no cambia) | Kevin |
 | `GET /suspicious?status=&kind=&page=` | `{ data, total, totals:{ count, amount, byKind } }` | Kevin |
 | `POST /suspicious/:id/resolve {status:"RESOLVED"\|"DISMISSED", note?}` | el intento | Kevin |
+| `GET /live` | conexión abierta (SSE): la plata apenas entra | Kevin |
+| `GET /notices/incoming?after=` | la plata que acaba de entrar, para anunciarla en voz alta | Kevin |
 | `GET /notices?page=` | avisos del banco, nuevos primero | Kevin |
 | `POST /gmail/sync` | fuerza una vuelta del job para este negocio | Kevin |
 | `POST /dev/notice {amount, payerName?, bankKey?}` | crea un aviso `SIMULATED` y corre el cruce. Solo con `ENABLE_DEV_TOOLS=true` | Kevin |
@@ -298,7 +300,7 @@ SUPABASE_SERVICE_ROLE_KEY=
 KAPSO_API_KEY=
 KAPSO_PHONE_NUMBER_ID=
 KAPSO_WEBHOOK_SECRET=
-GMAIL_SYNC_SECONDS=30
+GMAIL_SYNC_SECONDS=10
 NOT_FOUND_AFTER_MINUTES=10   # en la demo, 3
 ENABLE_DEV_TOOLS=true
 TZ=UTC
