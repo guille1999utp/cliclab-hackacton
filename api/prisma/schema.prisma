@@ -1,0 +1,317 @@
+// Solo lo cambia Kevin. Si necesitas un campo, pídelo por el grupo.
+// Modelo explicado en guias/PLAN.md §6.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ─── Better Auth ────────────────────────────────────────────
+
+model User {
+  id            String    @id
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @default(now()) @updatedAt
+  sessions      Session[]
+  accounts      Account[]
+  business      Business?
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session")
+}
+
+/// providerId = "google" guarda los tokens de Gmail (solo lectura).
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @default(now()) @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @default(now()) @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+// ─── Negocio ────────────────────────────────────────────────
+
+enum MemberRole {
+  OWNER
+  CASHIER
+}
+
+model Business {
+  id              String    @id @default(cuid())
+  ownerId         String    @unique
+  owner           User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name            String
+  holderName      String?
+  gmailEmail      String?
+  gmailLastSyncAt DateTime?
+  gmailCursorAt   DateTime?
+  createdAt       DateTime  @default(now())
+
+  accounts     ReceivingAccount[]
+  members      Member[]
+  notices      BankNotice[]
+  devices      Device[]
+  pairingCodes PairingCode[]
+  payments     Payment[]
+  suspicious   SuspiciousAttempt[]
+}
+
+model ReceivingAccount {
+  id         String   @id @default(cuid())
+  businessId String
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  bankKey    String
+  last4      String?
+  label      String?
+  createdAt  DateTime @default(now())
+
+  @@index([businessId])
+}
+
+model Member {
+  id         String     @id @default(cuid())
+  businessId String
+  business   Business   @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  name       String
+  /// E.164 sin "+": 573001234567. Un número es de un solo negocio.
+  phone      String     @unique
+  role       MemberRole @default(CASHIER)
+  active     Boolean    @default(true)
+  createdAt  DateTime   @default(now())
+
+  @@index([businessId])
+}
+
+// ─── Avisos del banco ───────────────────────────────────────
+
+enum NoticeChannel {
+  EMAIL
+  SMS
+  PUSH
+  SIMULATED
+}
+
+enum NoticeKind {
+  INCOME_RECEIVED
+  STATEMENT_OR_BILL
+  OUTGOING
+  SECURITY_OR_CODE
+  MARKETING
+  OTHER
+}
+
+enum NoticeStatus {
+  UNMATCHED
+  MATCHED
+  IGNORED
+}
+
+model BankNotice {
+  id               String        @id @default(cuid())
+  businessId       String
+  business         Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  channel          NoticeChannel
+  deviceId         String?
+  device           Device?       @relation(fields: [deviceId], references: [id], onDelete: SetNull)
+  providerId       String
+  bankKey          String?
+  isIncome         Boolean       @default(false)
+  kind             NoticeKind    @default(OTHER)
+  amount           Decimal?      @db.Decimal(14, 2)
+  occurredAt       DateTime?
+  occurredAtStated Boolean       @default(false)
+  receivedAt       DateTime
+  payerName        String?
+  reference        String?
+  accountLast4     String?
+  excerpt          String        @default("")
+  extractedBy      String        @default("regex")
+  status           NoticeStatus  @default(UNMATCHED)
+  paymentId        String?
+  payment          Payment?      @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+  createdAt        DateTime      @default(now())
+
+  @@unique([businessId, providerId])
+  @@index([businessId, receivedAt(sort: Desc)])
+  @@index([businessId, status, amount])
+  @@index([paymentId])
+  @@index([deviceId])
+}
+
+model Device {
+  id          String       @id @default(cuid())
+  businessId  String
+  business    Business     @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  name        String
+  tokenHash   String       @unique
+  lastEventAt DateTime?
+  lastTestAt  DateTime?
+  revokedAt   DateTime?
+  createdAt   DateTime     @default(now())
+  notices     BankNotice[]
+
+  @@index([businessId])
+}
+
+model PairingCode {
+  id         String    @id @default(cuid())
+  businessId String
+  business   Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  code       String
+  expiresAt  DateTime
+  usedAt     DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([code])
+  @@index([businessId])
+}
+
+// ─── Pagos ──────────────────────────────────────────────────
+
+enum PaymentStatus {
+  VERIFIED
+  PENDING
+  NOT_FOUND
+}
+
+enum PaymentOrigin {
+  WHATSAPP
+  BANK
+  MANUAL
+}
+
+model Payment {
+  id                String        @id @default(cuid())
+  businessId        String
+  business          Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  status            PaymentStatus @default(PENDING)
+  origin            PaymentOrigin
+  amount            Decimal       @db.Decimal(14, 2)
+  occurredAt        DateTime
+  payerName         String?
+  reference         String?
+  bankLabel         String?
+  accountLabel      String?
+  destinationLast4  String?
+  receiptSha256     String?
+  receiptPath       String?
+  minutePrecise     Boolean       @default(false)
+  reportedByPhone   String?
+  reportedByName    String?
+  waMessageId       String?
+  /// Cuándo el bot dijo «Esperando al banco». Vacío = no se le avisa después.
+  pendingNotifiedAt DateTime?
+  verifiedAt        DateTime?
+  createdAt         DateTime      @default(now())
+
+  notices            BankNotice[]
+  suspicious         SuspiciousAttempt[] @relation("AttemptPayment")
+  originalSuspicious SuspiciousAttempt[] @relation("AttemptOriginal")
+
+  @@unique([businessId, receiptSha256])
+  @@index([businessId, occurredAt(sort: Desc)])
+  @@index([businessId, status, amount])
+}
+
+// ─── Intentos sospechosos ───────────────────────────────────
+
+enum SuspiciousKind {
+  DUPLICATE
+  NOT_FOUND
+  TAMPERED
+  WRONG_DESTINATION
+}
+
+enum SuspiciousStatus {
+  OPEN
+  RESOLVED
+  DISMISSED
+}
+
+enum SuspiciousChannel {
+  WHATSAPP
+  ENGINE
+}
+
+enum DuplicateMatch {
+  EXACT_FILE
+  SAME_REFERENCE
+  SAME_PAYMENT
+}
+
+model SuspiciousAttempt {
+  id                String            @id @default(cuid())
+  businessId        String
+  business          Business          @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  kind              SuspiciousKind
+  status            SuspiciousStatus  @default(OPEN)
+  channel           SuspiciousChannel
+  duplicateMatch    DuplicateMatch?
+  amount            Decimal?          @db.Decimal(14, 2)
+  payerName         String?
+  reference         String?
+  bankLabel         String?
+  occurredAt        DateTime?
+  attemptedAt       DateTime          @default(now())
+  reportedByPhone   String?
+  reportedByName    String?
+  originalPaymentId String?
+  originalPayment   Payment?          @relation("AttemptOriginal", fields: [originalPaymentId], references: [id], onDelete: SetNull)
+  paymentId         String?
+  payment           Payment?          @relation("AttemptPayment", fields: [paymentId], references: [id], onDelete: SetNull)
+  receiptPath       String?
+  reason            String
+  resolvedAt        DateTime?
+  resolutionNote    String?
+
+  @@index([businessId, status, attemptedAt(sort: Desc)])
+  @@index([paymentId])
+  @@index([originalPaymentId])
+}
