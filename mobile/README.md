@@ -25,7 +25,7 @@ Necesitas JDK 17 y el Android SDK (`JAVA_HOME`, `ANDROID_HOME`). Expo Go no sirv
 ```bash
 cd mobile
 npm install
-cp .env.example .env          # EXPO_PUBLIC_API_URL=http://10.0.2.2:4100 (emulador)
+cp .env.example .env          # sin .env la app usa el API de Railway; con este, el mock del emulador
 npm run mock-api              # en otra terminal
 npx expo prebuild -p android
 npx expo run:android
